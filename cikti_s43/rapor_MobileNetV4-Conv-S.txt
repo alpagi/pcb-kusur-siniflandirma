@@ -1,0 +1,12 @@
+              precision    recall  f1-score   support
+
+      copper     0.9957    0.9914    0.9935       464
+   mousebite     0.9966    0.9863    0.9914       586
+        open     0.9894    0.9939    0.9917       659
+     pinhole     0.9915    0.9936    0.9926       470
+       short     0.9691    0.9854    0.9772       478
+        spur     0.9916    0.9834    0.9875       483
+
+    accuracy                         0.9892      3140
+   macro avg     0.9890    0.9890    0.9890      3140
+weighted avg     0.9892    0.9892    0.9892      3140

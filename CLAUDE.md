@@ -31,9 +31,14 @@ laptopta canlı gösterilecek.
 | Dosya | İşi | Nerede çalışır | Durum |
 |---|---|---|---|
 | `prepare_deeppcb.py` | Kusurları keser, `veri/train|val|test/<sınıf>/` oluşturur | Her yerde (Pillow) | Gerçek veride çalıştırıldı, doğru |
-| `train.py` | 6 modeli eğitir, metrikleri ve karışıklık matrislerini üretir, ONNX'e aktarır | Kaggle/Colab GPU | Mac'te mini alt kümeyle 1 epoch, 6 modelde çalıştı. Tam eğitim yapılmadı |
-| `gradcam.py` | Aynı test görüntülerinde 6 modelin Grad-CAM ızgarası | GPU ya da CPU (PyTorch) | Mini denemenin modelleriyle 6 sütun üretildi |
-| `benchmark.py` | ONNX modellerin CPU gecikmesi ve FPS'i, `tablo.csv` | Demo laptopu (onnxruntime) | Mini denemenin modelleriyle çalıştı |
+| `train.py` | 6 modeli eğitir, metrikleri ve karışıklık matrislerini üretir, ONNX'e aktarır | Kaggle/Colab GPU | Kaggle T4'te seed 42, 43, 44 tam eğitim yapıldı |
+| `gradcam.py` | 6 modelin Grad-CAM ızgarası; `--files` ile belirli görüntüler, `--out` ile çıktı adı | GPU ya da CPU (PyTorch) | Gerçek modellerle çalıştı (`cikti/gradcam.png`, `analiz/gradcam_hatalar.png`) |
+| `benchmark.py` | ONNX modellerin CPU gecikmesi ve FPS'i, `tablo.csv` | Demo laptopu (onnxruntime) | Gerçek modellerle ön ölçüm (pilde); kesin ölçüm yapılacak |
+| `evaluate.py` | ONNX modelleri test kümesinde çalıştırır, `<cikti>/tahminler.csv` (görüntü başına tahmin) | Mac CPU (onnxruntime) | 3 seed × 6 model; `results.json`'a en çok 0,09 puan fark (fp16/fp32) |
+| `istatistik.py` | Metrikler, ortalama ± sapma, kesin McNemar, Holm | Her yerde | Testli |
+| `analiz.py` | 3 seed ana tablo, McNemar, hata galerisi, `--haric` duyarlılık tablosu → `analiz/` | Mac | Çalıştırıldı |
+| `kaggle/pcb_egitim.ipynb`, `kaggle/pcb_seedler.ipynb` | Kaggle not defterleri (tam eğitim / yalnızca seed 43-44) | Kaggle | Kullanıldı |
+| `tests/` | pytest testleri (22) | `.venv/bin/python -m pytest -q` | Hepsi geçiyor |
 | `demo.py` | Canlı gösterim: model değiştirme, tahmin, ms, FPS | Demo laptopu (onnxruntime + OpenCV) | Gerçek modellerle pencereli çalıştı (16.11.2026). Yedek video yok, yalnızca canlı demo |
 
 ## Sürüm kontrolü (GitHub, gizli repo)
@@ -57,6 +62,33 @@ laptopta canlı gösterilecek.
 4. Demoda tam kart modu (kutular DeepPCB etiketlerinden gelir; model tespit değil sınıflandırma yapar)
 
 Ana tablo kararı: 3 seed ortalaması ± sapma. Demo, hız ve Grad-CAM seed 42 modelleriyle.
+
+### Alt proje 1 sonuçları (3 seed: 42, 43, 44; fp32 ONNX, Mac CPU)
+
+```bash
+.venv/bin/python evaluate.py --dir cikti cikti_s43 cikti_s44 --data veri
+.venv/bin/python analiz.py --dir cikti cikti_s43 cikti_s44 --data veri --haric 44000020
+.venv/bin/python gradcam.py --dir cikti --files $(cat analiz/en_zor_8.txt) --out analiz/gradcam_hatalar.png
+```
+
+| Model | Acc (orijinal test, 3140) | Acc (44000020 hariç, 3131) | Macro-F1 (orijinal) |
+|---|---|---|---|
+| MobileNetV1 | 98,84 ± 0,08 | 98,94 ± 0,04 | 98,82 ± 0,07 |
+| MobileNetV2 | 98,68 ± 0,14 | 98,79 ± 0,15 | 98,67 ± 0,15 |
+| MobileNetV3-Large | 98,54 ± 0,08 | 98,80 ± 0,08 | 98,54 ± 0,07 |
+| MobileNetV4-Conv-S | 98,91 ± 0,07 | 99,11 ± 0,10 | 98,89 ± 0,06 |
+| ShuffleNetV2 | 99,00 ± 0,08 | 99,16 ± 0,08 | 99,01 ± 0,07 |
+| EfficientFormer-L1 | 99,07 ± 0,13 | 99,13 ± 0,13 | 99,08 ± 0,13 |
+
+- **McNemar (Holm, 15 çift, her seed ayrı):** hiçbir çift 2 ya da 3 seed'de anlamlı değil.
+  Yalnızca seed 44'te EffF–V2 (p=0,040) ve EffF–V3-L (p=0,014) anlamlı. 44000020 hariç
+  tutulunca hiçbir seed'de hiçbir çift anlamlı değil. **Sonuç: doğruluk farkları tutarlı
+  biçimde anlamlı değil; karşılaştırmayı hız ve boyut belirler.**
+- Seed'e göre sıralama değişiyor (seed 42'de EffF birinci, 43'te ShuffleV2). Sapmalar 0,07–0,15.
+- Hata galerisi: seed 42'de 94 görüntüde en az bir model yanıldı, 9'unda altısı da yanıldı.
+- ms/FPS sütunu `cikti/benchmark.json`'daki pilde ön ölçümden; kesin hız ölçümünden sonra
+  `analiz.py` yeniden çalıştırılmalı.
+- Seed 43/44 modelleri (`cikti_s43/`, `cikti_s44/`, yalnızca ONNX) Release'te saklanacak.
 
 ## Yerel ortam (bu Mac: Apple M3, 8 çekirdek)
 
