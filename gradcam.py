@@ -60,15 +60,23 @@ def main():
     ap.add_argument("--dir", default="cikti")
     ap.add_argument("--per-class", type=int, default=2, help="her siniftan kac test goruntusu")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--files", nargs="+", help="rastgele ornek yerine bu goruntuler (gercek sinif = klasor adi)")
+    ap.add_argument("--out", help="cikti dosyasi (varsayilan: <dir>/gradcam.png)")
     args = ap.parse_args()
 
     d = Path(args.dir)
     classes = (d / "classes.txt").read_text().splitlines()
-    rng = random.Random(args.seed)
     samples = []                              # (dosya, gercek sinif)
-    for c in classes:
-        files = sorted((Path(args.data) / "test" / c).glob("*.png"))
-        samples += [(f, c) for f in rng.sample(files, min(args.per_class, len(files)))]
+    if args.files:
+        for f in map(Path, args.files):
+            if f.parent.name not in classes:
+                raise SystemExit(f"HATA: {f} klasor adi bir sinif degil: {f.parent.name}")
+            samples.append((f, f.parent.name))
+    else:
+        rng = random.Random(args.seed)
+        for c in classes:
+            files = sorted((Path(args.data) / "test" / c).glob("*.png"))
+            samples += [(f, c) for f in rng.sample(files, min(args.per_class, len(files)))]
 
     names = [n for n in MODELS if (d / f"{n}.pt").exists()]
     models = {}
@@ -95,8 +103,9 @@ def main():
     for ax in axes.ravel():
         ax.axis("off")
     fig.tight_layout()
-    fig.savefig(d / "gradcam.png", dpi=150)
-    print("Kaydedildi:", d / "gradcam.png")
+    out_path = Path(args.out) if args.out else d / "gradcam.png"
+    fig.savefig(out_path, dpi=150)
+    print("Kaydedildi:", out_path)
 
 
 if __name__ == "__main__":

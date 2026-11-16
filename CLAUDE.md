@@ -148,6 +148,14 @@ Demo tuşları: `1-6` model, `n`/boşluk sonraki görüntü, `b` tüm modelleri 
 - **Literatür:** DeepPCB yayınlarının çoğu tespit yapar ve mAP raporlar; bu projedeki kesilmiş
   kusur sınıflandırmasıyla birebir karşılaştırılamaz. Raporda bu fark açıkça yazılmalı.
 - DeepPCB yalnızca araştırma amaçlı kullanılabilir (depo README'si).
+- **Veri kalitesi bulgusu (16.11.2026):** DeepPCB test görüntüsü `group44000/44000/44000020_test.jpg`
+  üzerine yeşil kutular ve sınıf adları çizilmiş (3001 kaynak görüntüden yalnızca bu; eğitim/val
+  temiz, renk taramasıyla doğrulandı). Bu görüntüden 9 test kesimi çıkıyor; seed 42'de modeller
+  bunlarda 30/54 hata yapıyor (V3-Large 9/9). **Karar:** ana tablo orijinal test kümesiyle kalır;
+  ek olarak `analiz.py --haric 44000020` duyarlılık tablosu raporlanır ve bulgu raporda anlatılır.
+- Hataların yoğunlaştığı grup `44000` (test kesimlerinin %12'si, hatalı görüntülerin %43'ü).
+  Hata Grad-CAM'inde: bazı "short" etiketli kesimleri 6 model de %91–92 güvenle "copper" diyor
+  (olası etiket hatası); kenara yakın kusurlarda kesim neredeyse boş ve modeller kararsız (%26–44).
 - İkinci veri seti olarak DsPCBSD+ konuşuldu ama hoca onayında yalnızca DeepPCB geçti.
   Eklemeden önce kullanıcıya sor.
 
