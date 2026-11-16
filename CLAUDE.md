@@ -36,6 +36,28 @@ laptopta canlı gösterilecek.
 | `benchmark.py` | ONNX modellerin CPU gecikmesi ve FPS'i, `tablo.csv` | Demo laptopu (onnxruntime) | Mini denemenin modelleriyle çalıştı |
 | `demo.py` | Canlı gösterim: model değiştirme, tahmin, ms, FPS | Demo laptopu (onnxruntime + OpenCV) | Gerçek modellerle pencereli çalıştı (16.11.2026). Yedek video yok, yalnızca canlı demo |
 
+## Sürüm kontrolü (GitHub, gizli repo)
+
+- Repo: https://github.com/alpagi/pcb-kusur-siniflandirma (gizli). `gh` ile giriş yapıldı.
+- `main`: çalışan, doğrulanmış hal. `v1-temel` etiketi = 16.11.2026'daki temel sürüm.
+- `ek-ozellikler`: ek özelliklerin geliştirildiği dal. Her alt proje bitip doğrulanınca
+  `main`'e birleştirilir ve yeni etiket konur.
+- Repoya girmeyenler: `veri/`, `DeepPCB/`, `.venv/`, zip'ler, `.pt`/`.onnx` (bkz. `.gitignore`).
+  Veri `prepare_deeppcb.py` ile birebir yeniden üretilir.
+- Eğitilmiş modeller GitHub Release'te: `v1-temel` → `cikti_v1_seed42.zip` (proje klasörüne
+  açınca `cikti/` oluşur).
+- Temel sürüme dönmek: `git switch main` (ya da `git checkout v1-temel`).
+
+## Ek özellikler (sıra kullanıcıyla kararlaştırıldı)
+
+1. Değerlendirme modülü + bilimsel sağlamlık (3 seed, McNemar, hata galerisi):
+   `docs/superpowers/specs/2026-11-16-bilimsel-saglamlik-design.md`
+2. INT8 nicemleme
+3. Bozulmalara karşı sağlamlık testi
+4. Demoda tam kart modu (kutular DeepPCB etiketlerinden gelir; model tespit değil sınıflandırma yapar)
+
+Ana tablo kararı: 3 seed ortalaması ± sapma. Demo, hız ve Grad-CAM seed 42 modelleriyle.
+
 ## Yerel ortam (bu Mac: Apple M3, 8 çekirdek)
 
 - Sanal ortam: `.venv` (uv, Python 3.12). Komutları `.venv/bin/python ...` ile çalıştır.
