@@ -56,6 +56,15 @@ def tahminleri_oku(yol):
                      {m: [tahmin[m][d] for d in dosyalar] for m in sira})
 
 
+def filtrele(t, haric):
+    """Kaynak PCB goruntusu `haric` listesinde olan kesimleri cikarir (dosya adi '<kaynak>_<i>.png')."""
+    if not haric:
+        return t
+    tut = [i for i, d in enumerate(t.dosyalar) if Path(d).stem.rsplit("_", 1)[0] not in haric]
+    return Tahminler([t.dosyalar[i] for i in tut], [t.gercek[i] for i in tut],
+                     {m: [p[i] for i in tut] for m, p in t.modeller.items()})
+
+
 def ana_tablo(seedler, results, bench):
     """seedler: {seed: Tahminler}. results/bench: ana klasorun results.json / benchmark.json (bench None olabilir)."""
     ilk = next(iter(seedler.values()))
@@ -186,6 +195,8 @@ def main():
     ap.add_argument("--dir", nargs="+", default=["cikti", "cikti_s43", "cikti_s44"])
     ap.add_argument("--data", default="veri")
     ap.add_argument("--out", default="analiz")
+    ap.add_argument("--haric", nargs="*", default=[],
+                    help="duyarlilik analizi: bu kaynak PCB goruntuleri haric ek tablo (ör. 44000020)")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(exist_ok=True)
@@ -231,6 +242,21 @@ def main():
           f"{len(hepsi)} goruntude {len(ilk.modeller)} modelin hepsi yanildi (olasi etiket hatasi adayi):")
     for d in hepsi:
         print("  ", d)
+
+    if args.haric:
+        fs = {s: filtrele(t, args.haric) for s, t in seedler.items()}
+        n_cikan = len(ilk.dosyalar) - len(fs[ilk_seed].dosyalar)
+        print(f"\n===== DUYARLILIK: {args.haric} haric ({n_cikan} kesim cikarildi, "
+              f"{len(fs[ilk_seed].dosyalar)} kaldi) =====")
+        if n_cikan == 0:
+            raise SystemExit(f"HATA: {args.haric} hicbir test kesimiyle eslesmedi")
+        tablo_h = ana_tablo(fs, results, bench)
+        csv_yaz(out / "ana_tablo_haric.csv", tablo_h)
+        markdown_tablo(tablo_h)
+        mc_h = mcnemar_tablosu(fs)
+        csv_yaz(out / "mcnemar_haric.csv", mc_h)
+        print("McNemar (haric):", {k: sum(s["anlamli_seed_sayisi"] == k for s in mc_h)
+                                   for k in range(len(fs), -1, -1)}, "(anlamli seed sayisi: cift sayisi)")
     print(f"\nCiktilar: {out}/")
 
 

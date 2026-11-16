@@ -2,7 +2,7 @@ import csv
 
 import pytest
 
-from analiz import Tahminler, ana_tablo, hatalar, mcnemar_tablosu, tahminleri_oku
+from analiz import Tahminler, ana_tablo, filtrele, hatalar, mcnemar_tablosu, tahminleri_oku
 
 
 def csv_yaz_test(yol, satirlar):
@@ -80,3 +80,12 @@ def test_hatalar_siralama():
     h = hatalar(t)
     assert [(s["dosya"], s["yanilan_sayisi"]) for s in h] == [("z", 2), ("y", 1)]
     assert h[1]["M1_tahmin"] == "b" and h[1]["M2_tahmin"] == "a"
+
+
+def test_filtrele_kaynak_goruntuye_gore():
+    t = Tahminler(["test/a/44000020_00.png", "test/a/44000021_00.png", "test/b/44000020_01.png"],
+                  ["a", "a", "b"], {"M": ["a", "b", "a"]})
+    f = filtrele(t, ["44000020"])
+    assert f.dosyalar == ["test/a/44000021_00.png"]
+    assert f.gercek == ["a"] and f.modeller == {"M": ["b"]}
+    assert filtrele(t, []) is t

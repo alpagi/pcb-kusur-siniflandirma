@@ -1,0 +1,7 @@
+model,seed_sayisi,accuracy_ort,accuracy_std,precision_ort,precision_std,recall_ort,recall_std,f1_ort,f1_std,params_m,size_mb,ms,fps
+MobileNetV1,1,98.91,,98.9,,98.91,,98.9,,3.21,12.94,4.56,219.2
+MobileNetV2,1,98.82,,98.81,,98.79,,98.8,,2.23,9.09,3.14,318.3
+MobileNetV3-Large,1,98.79,,98.83,,98.82,,98.82,,4.21,17.1,3.6,278.0
+MobileNetV4-Conv-S,1,99.2,,99.18,,99.18,,99.18,,2.5,10.17,2.22,450.4
+ShuffleNetV2,1,99.17,,99.15,,99.17,,99.16,,1.26,5.31,1.63,614.7
+EfficientFormer-L1,1,99.2,,99.23,,99.22,,99.22,,11.4,46.05,11.87,84.3
