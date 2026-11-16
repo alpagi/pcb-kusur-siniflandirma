@@ -50,7 +50,8 @@ laptopta canlı gösterilecek.
 - Repoya girmeyenler: `veri/`, `DeepPCB/`, `.venv/`, zip'ler, `.pt`/`.onnx` (bkz. `.gitignore`).
   Veri `prepare_deeppcb.py` ile birebir yeniden üretilir.
 - Eğitilmiş modeller GitHub Release'te: `v1-temel` → `cikti_v1_seed42.zip` (proje klasörüne
-  açınca `cikti/` oluşur).
+  açınca `cikti/` oluşur); `v2-bilimsel` → `cikti_seeds_43_44.zip` (`cikti_s43/`, `cikti_s44/`).
+- `v2-bilimsel` etiketi (16.11.2026): alt proje 1 `main`'e birleştirildi.
 - Temel sürüme dönmek: `git switch main` (ya da `git checkout v1-temel`).
 
 ## Ek özellikler (sıra kullanıcıyla kararlaştırıldı)
@@ -88,7 +89,7 @@ Ana tablo kararı: 3 seed ortalaması ± sapma. Demo, hız ve Grad-CAM seed 42 m
 - Hata galerisi: seed 42'de 94 görüntüde en az bir model yanıldı, 9'unda altısı da yanıldı.
 - ms/FPS sütunu `cikti/benchmark.json`'daki pilde ön ölçümden; kesin hız ölçümünden sonra
   `analiz.py` yeniden çalıştırılmalı.
-- Seed 43/44 modelleri (`cikti_s43/`, `cikti_s44/`, yalnızca ONNX) Release'te saklanacak.
+- Seed 43/44 modelleri (`cikti_s43/`, `cikti_s44/`, yalnızca ONNX) `v2-bilimsel` Release'inde.
 
 ## Yerel ortam (bu Mac: Apple M3, 8 çekirdek)
 
