@@ -1,0 +1,44 @@
+{
+  "cihaz": "Apple M3, 8 cekirdek, Darwin",
+  "onnxruntime": "1.32.0",
+  "threads": 4,
+  "runs": 200,
+  "modeller": {
+    "MobileNetV1": {
+      "ms_median": 4.56,
+      "ms_mean": 4.6,
+      "ms_std": 0.37,
+      "fps": 219.2
+    },
+    "MobileNetV2": {
+      "ms_median": 3.14,
+      "ms_mean": 3.25,
+      "ms_std": 0.25,
+      "fps": 318.3
+    },
+    "MobileNetV3-Large": {
+      "ms_median": 3.6,
+      "ms_mean": 3.72,
+      "ms_std": 0.36,
+      "fps": 278.0
+    },
+    "MobileNetV4-Conv-S": {
+      "ms_median": 2.22,
+      "ms_mean": 2.31,
+      "ms_std": 0.22,
+      "fps": 450.4
+    },
+    "ShuffleNetV2": {
+      "ms_median": 1.63,
+      "ms_mean": 1.7,
+      "ms_std": 0.17,
+      "fps": 614.7
+    },
+    "EfficientFormer-L1": {
+      "ms_median": 11.87,
+      "ms_mean": 11.9,
+      "ms_std": 0.52,
+      "fps": 84.3
+    }
+  }
+}

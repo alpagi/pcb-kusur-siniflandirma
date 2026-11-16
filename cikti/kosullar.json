@@ -1,0 +1,10 @@
+{
+  "data": "/kaggle/input/datasets/alperenarman/pcb-veri/veri",
+  "out": "cikti",
+  "epochs": 15,
+  "batch": 64,
+  "lr": 0.001,
+  "workers": 4,
+  "seed": 42,
+  "only": null
+}

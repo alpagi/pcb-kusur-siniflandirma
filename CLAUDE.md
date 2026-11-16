@@ -1,0 +1,177 @@
+# PCB Kusur Sınıflandırma Projesi
+
+Bu dosya projenin bağlamını taşır. Kullanıcıyla Türkçe konuş.
+
+## Proje nedir?
+
+Üniversite dersi için 3 kişilik ekip projesi. Altı hafif (mobil) mimari, PCB kusur türü
+sınıflandırmasında **aynı eğitim ve test koşullarında** karşılaştırılacak ve sonuçlar
+laptopta canlı gösterilecek.
+
+- **Veri seti:** DeepPCB (hoca bu veri setiyle onayladı). https://github.com/tangsanli5201/DeepPCB
+- **Görev:** Sınıflandırma. DeepPCB kutu (tespit) etiketlidir; her kusur görüntüden kesilip
+  tek etiketli örneğe çevrilir.
+- **Sınıflar (6):** open, short, mousebite, spur, copper, pinhole
+- **Modeller:** MobileNetV1, MobileNetV2, MobileNetV3-Large, MobileNetV4-Conv-S,
+  EfficientFormer-L1 (`timm`); ShuffleNetV2 (`torchvision`). Hepsi ImageNet ön eğitimli,
+  ince ayar yapılır. ShuffleNetV1'in hazır ağırlığı yok, bu yüzden V2 kullanılıyor.
+
+## Hocanın istekleri (hepsi karşılanmalı)
+
+1. Mimariler aynı eğitim ve test koşullarında karşılaştırılacak.
+2. Raporlanacak: Accuracy, Precision, Recall, Macro-F1, Confusion Matrix.
+3. Raporlanacak: parametre sayısı, model boyutu, çıkarım süresi, FPS.
+4. Mümkünse Grad-CAM görselleştirmeleri.
+5. Aynı PCB görüntüsünden kesilen kusur bölgeleri eğitim ve test kümelerine karışmayacak;
+   orijinal eğitim-test ayrımı korunacak.
+6. DeepPCB üzerindeki literatür incelenip sonuçlar karşılaştırılacak.
+
+## Dosyalar
+
+| Dosya | İşi | Nerede çalışır | Durum |
+|---|---|---|---|
+| `prepare_deeppcb.py` | Kusurları keser, `veri/train|val|test/<sınıf>/` oluşturur | Her yerde (Pillow) | Gerçek veride çalıştırıldı, doğru |
+| `train.py` | 6 modeli eğitir, metrikleri ve karışıklık matrislerini üretir, ONNX'e aktarır | Kaggle/Colab GPU | Mac'te mini alt kümeyle 1 epoch, 6 modelde çalıştı. Tam eğitim yapılmadı |
+| `gradcam.py` | Aynı test görüntülerinde 6 modelin Grad-CAM ızgarası | GPU ya da CPU (PyTorch) | Mini denemenin modelleriyle 6 sütun üretildi |
+| `benchmark.py` | ONNX modellerin CPU gecikmesi ve FPS'i, `tablo.csv` | Demo laptopu (onnxruntime) | Mini denemenin modelleriyle çalıştı |
+| `demo.py` | Canlı gösterim: model değiştirme, tahmin, ms, FPS | Demo laptopu (onnxruntime + OpenCV) | Gerçek modellerle pencereli çalıştı (16.11.2026). Yedek video yok, yalnızca canlı demo |
+
+## Yerel ortam (bu Mac: Apple M3, 8 çekirdek)
+
+- Sanal ortam: `.venv` (uv, Python 3.12). Komutları `.venv/bin/python ...` ile çalıştır.
+- Sürümler (16.11.2026): torch 2.15.0, torchvision 0.29.2, timm 1.0.31, onnx 1.23.2,
+  onnxscript 0.7.2, onnxruntime 1.32.0, opencv 5.0.0.
+- `DeepPCB/` ve `veri/` bu klasörde hazır.
+
+## Yapılan düzeltmeler (16.11.2026)
+
+- **ONNX:** Yeni torch, ağırlıkları ayrı bir `<model>.onnx.data` dosyasına yazıyordu.
+  Bu yüzden boyut yanlış ölçülüyordu ve `.data` olmadan taşınan model açılmıyordu. Ayrıca
+  opset 17'ye dönüşüm başarısızdı. `train.py` artık opset 18 kullanıyor, ağırlıkları tek
+  `.onnx` dosyasında topluyor ve ONNX çıktısını PyTorch ile karşılaştırıyor. Fark varsa
+  ya da aktarım başarısız olursa `!!! HATA` diye büyük harflerle yazıyor. Kaggle'da
+  `onnxruntime` de kurulmalı.
+- **benchmark.py:** cihaz adı artık gerçek işlemci adı (ör. "Apple M3, 8 çekirdek").
+  onnxruntime sürümü de `benchmark.json`'a yazılıyor.
+
+## Çalıştırma sırası
+
+```bash
+# 1) Veri (yerelde ya da Kaggle'da)
+git clone https://github.com/tangsanli5201/DeepPCB.git
+pip install pillow
+python prepare_deeppcb.py --src DeepPCB/PCBData --out veri
+
+# 2) Eğitim (Kaggle: GPU T4 + Internet açık)
+pip install -q -U timm onnx onnxscript onnxruntime
+python train.py --data veri --epochs 1 --only MobileNetV2   # önce hızlı deneme
+python train.py --data veri                                 # tam eğitim (15 epoch)
+
+# 3) Grad-CAM (eğitimin yapıldığı yerde)
+python gradcam.py --data veri --dir cikti --per-class 2
+
+# 4) Hız ölçümü ve demo (laptopta; cikti/ klasörü indirilmiş olmalı)
+pip install onnxruntime opencv-python numpy
+python benchmark.py --dir cikti
+python demo.py --source veri/test
+```
+
+Demo tuşları: `1-6` model, `n`/boşluk sonraki görüntü, `b` tüm modelleri ölç, `q` çıkış.
+`--save kayit.mp4` ekranı kaydeder (sunum günü yedek).
+
+## Veri hazırlama: bilinen sonuçlar
+
+`prepare_deeppcb.py` (varsayılan ayarlar, seed 0) şu sayıları üretir; farklı çıkarsa bir şey ters gidiyordur:
+
+| Küme | Görüntü | Kusur | copper | mousebite | open | pinhole | short | spur |
+|---|---|---|---|---|---|---|---|---|
+| train | 850 | 5.814 | 864 | 1.167 | 1.085 | 867 | 861 | 970 |
+| val | 150 | 1.059 | 146 | 212 | 198 | 164 | 167 | 172 |
+| test | 500 | 3.140 | 464 | 586 | 659 | 470 | 478 | 483 |
+
+- DeepPCB biçimi: `PCBData/trainval.txt` ve `test.txt` satırları `görüntü etiket` çiftidir.
+  Listede `XXXX.jpg` yazar ama dosya adı `XXXX_test.jpg`'dir (`_temp.jpg` hatasız şablondur).
+  Etiket satırı: `x1 y1 x2 y2 tür` (1 open, 2 short, 3 mousebite, 4 spur, 5 copper, 6 pinhole).
+- Kesim: kusuru ortalayan kare pencere, kenar = max(64, 1,6 × kutu kenarı), 224×224'e büyütülür.
+- Ayrım: `test.txt` → test (dokunulmaz). `trainval.txt` görüntü düzeyinde %85 train / %15 val.
+
+## Tasarım kararları (değiştirmeden önce kullanıcıya sor)
+
+- **Aynı koşullar:** Tüm modeller aynı seed (42), epoch (15), batch (64), öğrenme oranı (1e-3,
+  AdamW + OneCycle), aynı artırma ve aynı normalizasyonla eğitilir. Bir modele özel ayar yapılmaz;
+  yapılırsa "aynı koşul" şartı bozulur. Koşullar `cikti/kosullar.json`'a yazılır.
+- **Model seçimi val kümesiyle** yapılır; test kümesi her model için yalnızca bir kez ölçülür.
+  Test sonucuna bakıp hiperparametre ayarlanmaz.
+- **Artırma:** yatay/dikey çevirme ve 90° dönüşler. Renk artırma yok (görüntüler siyah-beyaz).
+  Kod bunlara ek olarak `RandomResizedCrop(scale=0.8–1.0, ratio=0.9–1.1)` da uyguluyor.
+  Tüm modellere aynı uygulanıyor. **Karar (16.11.2026): kalıyor, raporda belirtilecek.**
+  Gerekçe: ölçek değişimi farklı büyüklükteki kusurlara dayanıklılık sağlar; kusur kesimde
+  ortalandığı için kadrajdan çıkmaz; val/test'e uygulanmaz; tüm modellerde aynıdır.
+- **Hız ölçümü** GPU'da değil demo laptopunun CPU'sunda, ONNX Runtime ile, tek görüntü ve
+  sabit iş parçacığı sayısıyla yapılır. Raporda cihaz ve ayar belirtilir.
+- **Grad-CAM** son özellik haritasından alınır (`timm`: `forward_features` / `forward_head`;
+  ShuffleNetV2: `conv5` çıkışı). EfficientFormer'da çıktı (B, N, C) token dizisidir, kareye
+  çevrilir.
+
+## Bilinen riskler ve dikkat edilecekler
+
+- `train.py` ve `gradcam.py` ilk çalıştırmada hata verebilir. Olası noktalar: `timm` sürümü
+  (MobileNetV1/V4 için güncel sürüm gerekir), EfficientFormer'ın ONNX'e aktarımı,
+  EfficientFormer'da `forward_features` çıktı biçimi.
+- ONNX aktarımı bir modelde başarısız olursa eğitim devam eder; o model `benchmark.py` ve
+  `demo.py`'de görünmez. Bu durumda düzeltilmeli, sessizce atlanmamalı.
+- Doğruluklar büyük olasılıkla çok yüksek ve birbirine yakın çıkacak (görüntüler siyah-beyaz,
+  kusurlar belirgin). Bu durumda karşılaştırmanın ağırlığı hız, boyut, sınıf bazlı hatalar ve
+  karışıklık matrisine kayar. Sonuçları olduğundan farklı göstermeye çalışma.
+- **Literatür:** DeepPCB yayınlarının çoğu tespit yapar ve mAP raporlar; bu projedeki kesilmiş
+  kusur sınıflandırmasıyla birebir karşılaştırılamaz. Raporda bu fark açıkça yazılmalı.
+- DeepPCB yalnızca araştırma amaçlı kullanılabilir (depo README'si).
+- İkinci veri seti olarak DsPCBSD+ konuşuldu ama hoca onayında yalnızca DeepPCB geçti.
+  Eklemeden önce kullanıcıya sor.
+
+## Yapılacaklar
+
+- [x] Veri setinin seçilmesi ve hocanın onayı
+- [x] Veri hazırlama betiği (çalıştırıldı, doğrulandı)
+- [x] Yerel ortam, DeepPCB indirme, `veri/` (sayılar tabloyla birebir aynı)
+- [x] Mac'te mini alt kümeyle beş betiğin denenmesi ve ONNX düzeltmesi
+- [x] `train.py` Kaggle'da hızlı deneme (MobileNetV2, 1 epoch; T4, torch 2.11, timm 1.0.31;
+  cuda + AMP + ONNX sorunsuz). Not defteri: `kaggle/pcb_egitim.ipynb`, veri: `kaggle/pcb_veri.zip`
+- [x] Altı modelin tam eğitimi (16.11.2026, Kaggle T4; altısında da ONNX sorunsuz).
+  Test Acc / Macro-F1: V1 98,89/98,87 · V2 98,76/98,74 · V3-L 98,54/98,56 ·
+  V4-Conv-S 98,98/98,96 · ShuffleNetV2 99,01/99,01 · EfficientFormer-L1 99,11/99,14.
+  En zayıf sınıf çoğu modelde `short` (recall 0,969–0,990). Test bir kez ölçüldü; bu
+  sonuçlara bakıp hiperparametre değiştirilmeyecek.
+- [x] Grad-CAM ızgarası (`cikti/gradcam.png`, 12 örnek × 6 model; hepsi doğru, odak kusurda).
+  Olasılıkların ~%91–93'te toplanması label smoothing (0,1) yüzündendir, belirsizlik değildir.
+  Izgarada yanlış sınıflanan örnek yok; raporda bir de hatalı örnek ızgarası faydalı olur.
+- [x] Karışıklık matrisleri incelendi. Toplam hata: EffFormer 28, ShuffleV2 31, V4 32, V1 35,
+  V2 39, V3-L 46. En sık karışıklıklar: mousebite↔open (24+18, 6 model toplamı),
+  short→pinhole (20), short→open (17), spur→short (19).
+- [~] `benchmark.py` ön ölçüm (M3, 4 thread, 200 tekrar, PİLDE, Safari açık; iki koşu arası
+  %4–12 fark, sıralama aynı): ShuffleV2 ~1,6 ms · V4-S ~2,1 · V2 ~3,0 · V3-L ~3,5 ·
+  V1 ~4,3 · EffFormer ~11,6 ms. Rapor için: adaptör takılı, diğer uygulamalar kapalı,
+  3 koşu yapılıp medyanı alınacak.
+- [x] Canlı demonun denenmesi (16.11.2026, çalıştı). Yedek video kaydedilmeyecek; sunumda
+  yalnızca canlı demo gösterilecek (ekip kararı).
+- [ ] Literatür taraması ve karşılaştırma tablosu
+- [ ] Rapor ve sunum (sonuç tablosu, karışıklık matrisleri, Grad-CAM, yorumlar)
+
+## Tahmini süre
+
+| Aşama | Süre |
+|---|---|
+| Kurulum, veri hazırlama, hızlı deneme ve hata giderme | 0,5–1 gün |
+| Altı modelin tam eğitimi (Kaggle T4; veri küçük, hesap süresi tahminen 1 saatin altında) | 0,5 gün |
+| Grad-CAM, hız ölçümü, demo denemesi | 0,5–1 gün |
+| Literatür taraması ve karşılaştırma | 1–2 gün |
+| Rapor ve sunum hazırlığı | 2–3 gün |
+| **Toplam** | **yaklaşık 5–7 iş günü** (üç kişi paralel çalışırsa 3–4 gün) |
+
+Süreler tahmindir; eğitim henüz hiç çalıştırılmadı.
+
+## Diğer bağlam
+
+Aynı ekip bu modeller hakkında 20 dakikalık bir sunum da hazırladı (MobileNet V1–V4, ShuffleNet,
+EfficientFormer, gömülü sistemler, gerçek zamanlı görüntü işleme). Proje sunumdan ayrı
+değerlendirilir; kullanıcının geçmişi React Native / JavaScript, PyTorch'ta yeni.

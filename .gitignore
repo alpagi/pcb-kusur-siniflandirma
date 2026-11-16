@@ -1,0 +1,19 @@
+# Ortam
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.claude/settings.local.json
+
+# Veri: DeepPCB yalnizca arastirma amacli; repoya konmaz.
+# veri/ prepare_deeppcb.py ile birebir yeniden uretilir (seed 0).
+DeepPCB/
+veri/
+kaggle/*.zip
+
+# Egitilmis modeller git'e konmaz; GitHub Release'te saklanir (cikti_*.zip).
+*.pt
+*.onnx
+*.onnx.data
+*.zip
+*.mp4
