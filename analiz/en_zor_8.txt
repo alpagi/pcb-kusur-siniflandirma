@@ -1,0 +1,8 @@
+veri/test/copper/44000046_04.png
+veri/test/copper/44000051_03.png
+veri/test/mousebite/44000058_04.png
+veri/test/short/12100157_01.png
+veri/test/short/12100179_06.png
+veri/test/short/44000052_01.png
+veri/test/spur/44000020_06.png
+veri/test/spur/44000028_06.png
