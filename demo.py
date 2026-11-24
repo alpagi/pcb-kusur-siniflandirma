@@ -2,10 +2,11 @@
 Mobil model karsilastirma projesi - CANLI DEMO (laptop, GPU gerekmez)
 
 Kurulum (bir kez):
-  pip install onnxruntime opencv-python numpy
+  pip install onnxruntime opencv-python numpy pillow
 
 Calistirma (train.py'nin urettigi "cikti" klasoru bu dosyanin yaninda olmali):
   python demo.py --source veri/test   # PCB projesi: test goruntuleri sirayla gosterilir
+  python demo.py --source veri/test --mod kart   # dogrudan tam kart modunda basla
   python demo.py                      # laptop kamerasi
   python demo.py --source video.mp4   # video dosyasi
   python demo.py --save kayit.mp4     # goruntuyu ayrica dosyaya kaydet (yedek icin)
@@ -13,6 +14,9 @@ Calistirma (train.py'nin urettigi "cikti" klasoru bu dosyanin yaninda olmali):
 Tuslar:
   1-6  model degistir        b  tum modelleri olc (karsilastirma tablosunu doldurur)
   n / bosluk  sonraki goruntu (klasor kaynaginda)        q  cikis
+  k  kesim modu <-> tam kart modu (DeepPCB/PCBData gerekir, --pcb)
+  Kart modunda:  n / bosluk sonraki kart, p onceki kart,
+                 t sablonla yan yana (ac/kapa), a 6 model birden (ac/kapa)
 """
 import argparse
 import json
@@ -24,6 +28,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 import onnxruntime as ort
+
+from kart import HARIC_VARSAYILAN, ciz_alti_model, ciz_kart, ciz_sablon, kart_listesi, kart_sonucu, kart_yukle
 
 MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
@@ -146,6 +152,51 @@ def draw(square, models, cur, probs, classes, fps, true=None, size=640, panel=52
     return canvas
 
 
+class KartModu:
+    """Tam kart modu durumu: hangi kart, hangi ekran; (kart, model) sonuclari onbellekte."""
+
+    def __init__(self, pcb, haric, models, classes):
+        self.pcb, self.models, self.classes = Path(pcb), models, classes
+        if not (self.pcb / "test.txt").exists():
+            raise SystemExit(f"HATA: {self.pcb / 'test.txt'} yok. DeepPCB klonlanmali ya da --pcb verilmeli.")
+        self.liste = kart_listesi(self.pcb, haric)
+        self.i, self.ekran = 0, "panel"            # panel | sablon | alti
+        self._kart, self._kart_i, self._sonuc = None, None, {}
+
+    def kart(self):
+        if self._kart_i != self.i:
+            self._kart, self._kart_i, self._sonuc = kart_yukle(self.pcb, *self.liste[self.i]), self.i, {}
+        return self._kart
+
+    def sonuc(self, j):
+        if j not in self._sonuc:
+            m = self.models[j]
+            self._sonuc[j] = kart_sonucu(lambda x: softmax(m.sess.run(None, {m.inp: x})[0][0]),
+                                         self.kart(), self.classes)
+        return self._sonuc[j]
+
+    def ciz(self, cur):
+        k, no, n = self.kart(), self.i + 1, len(self.liste)
+        if self.ekran == "alti":
+            return ciz_alti_model(k, {m.name: self.sonuc(j) for j, m in enumerate(self.models)}, no, n)
+        f = ciz_sablon if self.ekran == "sablon" else ciz_kart
+        return f(k, self.sonuc(cur), self.models[cur].name, no, n)
+
+    def tus(self, key):
+        """Kart moduna ozgu tuslar. Doner: ekran yeniden cizilmeli mi."""
+        if key in (ord("n"), ord(" ")):
+            self.i = (self.i + 1) % len(self.liste)
+        elif key == ord("p"):
+            self.i = (self.i - 1) % len(self.liste)
+        elif key == ord("t"):
+            self.ekran = "panel" if self.ekran == "sablon" else "sablon"
+        elif key == ord("a"):
+            self.ekran = "panel" if self.ekran == "alti" else "alti"
+        else:
+            return False
+        return True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default="cikti", help="train.py cikti klasoru")
@@ -155,6 +206,10 @@ def main():
     ap.add_argument("--no-window", action="store_true", help="pencere acma (yalnizca --save ile)")
     ap.add_argument("--hold", type=float, default=2.0, help="klasor kaynaginda her goruntunun ekranda kalma suresi (sn)")
     ap.add_argument("--max-frames", type=int, default=0, help="--no-window ile kac kare kaydedilecegi")
+    ap.add_argument("--mod", choices=["kesim", "kart"], default="kesim", help="baslangic modu")
+    ap.add_argument("--pcb", default="DeepPCB/PCBData", help="tam kart modu icin DeepPCB/PCBData klasoru")
+    ap.add_argument("--haric", nargs="*", default=list(HARIC_VARSAYILAN),
+                    help="kart modunda gosterilmeyecek kartlar (varsayilan: uzerine yazi cizilmis 44000020)")
     args = ap.parse_args()
 
     d = Path(args.dir)
@@ -165,6 +220,9 @@ def main():
     if not models:
         raise SystemExit(f"{d} klasorunde .onnx model bulunamadi. Once train.py calistirilmali.")
     print("Yuklenen modeller:", ", ".join(m.name for m in models))
+    for m in models:  # isinma: ilk calistirma yavas olur, olculen sureleri bozmasin
+        for _ in range(3):
+            m.sess.run(None, {m.inp: np.zeros((1, 3, IMG, IMG), np.float32)})
 
     is_folder = Path(args.source).is_dir()
     if is_folder:
@@ -175,44 +233,63 @@ def main():
             raise SystemExit(f"Kaynak acilamadi: {args.source}")
     is_file = not args.source.isdigit() and not is_folder
 
+    kart_m = KartModu(args.pcb, args.haric, models, classes) if args.mod == "kart" else None
+    mod, kart_tuval = args.mod, None
     writer, cur, last, fps, n_frames = None, 0, time.perf_counter(), 0.0, 0
     while True:
-        true = None
-        if is_folder:
-            ok, frame, true = cap.read()
-        else:
-            ok, frame = cap.read()
         n_frames += 1
         if args.no_window and args.max_frames and n_frames > args.max_frames:
             break
-        if not ok:
-            if is_file and not args.no_window:  # video bitince basa sar
-                cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
-                continue
-            break
-        square = center_square(frame)
-        x = preprocess(square)
-        probs = models[cur].run(x)
+        if mod == "kart":
+            if kart_tuval is None:           # yalnizca kart/model/ekran degisince yeniden ciz
+                kart_tuval = kart_m.ciz(cur)
+            canvas = kart_tuval
+        else:
+            true = None
+            if is_folder:
+                ok, frame, true = cap.read()
+            else:
+                ok, frame = cap.read()
+            if not ok:
+                if is_file and not args.no_window:  # video bitince basa sar
+                    cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+                    continue
+                break
+            square = center_square(frame)
+            x = preprocess(square)
+            probs = models[cur].run(x)
 
-        now = time.perf_counter()
-        fps = 0.9 * fps + 0.1 / max(now - last, 1e-6) if fps else 1 / max(now - last, 1e-6)
-        last = now
-        canvas = draw(square, models, cur, probs, classes, fps, true)
+            now = time.perf_counter()
+            fps = 0.9 * fps + 0.1 / max(now - last, 1e-6) if fps else 1 / max(now - last, 1e-6)
+            last = now
+            canvas = draw(square, models, cur, probs, classes, fps, true)
 
         if args.save:
             if writer is None:
                 h, w = canvas.shape[:2]
                 writer = cv2.VideoWriter(args.save, cv2.VideoWriter_fourcc(*"mp4v"), 20, (w, h))
-            writer.write(canvas)
+                boyut = (w, h)
+            writer.write(canvas if canvas.shape[1::-1] == boyut else cv2.resize(canvas, boyut))
         if args.no_window:
             continue
 
         cv2.imshow("Mobil model karsilastirma", canvas)
-        key = cv2.waitKey(1) & 0xFF
+        key = cv2.waitKey(30 if mod == "kart" else 1) & 0xFF
         if key == ord("q"):
             break
         if ord("1") <= key < ord("1") + len(models):
             cur = key - ord("1")
+            kart_tuval = None
+        if key == ord("k"):                  # kesim <-> kart
+            mod = "kesim" if mod == "kart" else "kart"
+            if mod == "kart" and kart_m is None:
+                kart_m = KartModu(args.pcb, args.haric, models, classes)
+            kart_tuval, last = None, time.perf_counter()
+            continue
+        if mod == "kart":
+            if kart_m.tus(key):
+                kart_tuval = None
+            continue
         if key in (ord("n"), ord(" ")) and is_folder:  # sonraki goruntu
             cap.next()
         if key == ord("b"):  # ayni kare uzerinde tum modelleri olc

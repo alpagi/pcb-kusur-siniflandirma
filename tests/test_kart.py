@@ -96,3 +96,22 @@ def test_cizimler_boyut(tmp_path):
                   ciz_sablon(kart, sonuc, "ShuffleNetV2", 1, 499),
                   ciz_alti_model(kart, {f"M{i}": sonuc for i in range(6)}, 1, 499)):
         assert tuval.shape == (720, 1280, 3) and tuval.dtype == np.uint8
+
+
+@gercek_veri
+@pytest.mark.skipif(not (CIKTI / "ShuffleNetV2.onnx").exists(), reason="seed 42 modelleri yok")
+def test_demo_kart_modu_gezinme():
+    import json
+    from demo import KartModu, Model
+    results = json.loads((CIKTI / "results.json").read_text())
+    models = [Model(n, CIKTI / f"{n}.onnx", results[n], 2) for n in ("ShuffleNetV2", "MobileNetV4-Conv-S")]
+    km = KartModu(PCB, ["44000020"], models, (CIKTI / "classes.txt").read_text().split())
+    assert len(km.liste) == 499
+    assert km.ciz(0).shape == (720, 1280, 3)
+    assert km.tus(ord("p")) and km.i == 498             # basa sarar
+    assert km.tus(ord("n")) and km.i == 0
+    assert km.tus(ord("t")) and km.ekran == "sablon"
+    assert km.tus(ord("a")) and km.ekran == "alti"
+    assert km.ciz(1).shape == (720, 1280, 3)
+    assert km.tus(ord("a")) and km.ekran == "panel"
+    assert not km.tus(ord("x"))
