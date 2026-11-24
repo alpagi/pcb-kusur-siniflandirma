@@ -64,6 +64,13 @@ laptopta canlı gösterilecek.
 
 Ana tablo kararı: 3 seed ortalaması ± sapma. Demo, hız ve Grad-CAM seed 42 modelleriyle.
 
+**Öncelik kararları (24.11.2026):** Teslim 2 haftadan fazla. Ağır işler (INT8 nicemleme,
+sağlamlık testi) **başka bir PC'de** yapılacak; bu Mac'te hafif işler. **Canlı demo diğer PC'de**
+yapılacak, bu yüzden kesin hız ölçümü de orada (demo cihazında) yapılmalı. Sıra: önce tam kart
+modu (bu Mac), sonra literatür, rapor/sunum; diğer PC için kurulum rehberi hazırlanacak.
+INT8 için val denemesi yarım kaldı (seed 42 val: ShuffleV2 kayıpsız; EffF en iyi
+Percentile + yalnızca Conv/MatMul/Gemm ile −0,57; MobileNetV2 her ayarda ~−5 puan, çözülmedi).
+
 ### Alt proje 1 sonuçları (3 seed: 42, 43, 44; fp32 ONNX, Mac CPU)
 
 ```bash
