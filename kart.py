@@ -130,30 +130,21 @@ def _ozet(kart, sonuc):
     return d, n, f"{d}/{n} dogru", f"{sonuc.ms_toplam:.1f} ms ({n} kesim, {sonuc.ms_toplam / max(n, 1):.1f} ms/kesim)"
 
 
-def ciz_kart(kart, sonuc, model_adi, no, toplam):
-    """Kart + panel: solda 720x720 kart, sagda kusur listesi."""
-    tuval = np.full((H, W, 3), ZEMIN, np.uint8)
-    img = _kart_bgr(kart.test_yolu, H)
-    _kutular(img, kart, sonuc, H / 640)
-    tuval[:, :H] = img
-    x0 = H + 24
-    d, n, skor_metni, ms_metni = _ozet(kart, sonuc)
-    _yazi(tuval, model_adi, (x0, 44), 0.95, INK, 2)
-    _yazi(tuval, f"Kart {kart.ad}   ({no}/{toplam})", (x0, 74), 0.5, SOFT)
-    _yazi(tuval, skor_metni, (x0, 128), 1.3, DOGRU if d == n else YANLIS, 3)
-    _yazi(tuval, ms_metni, (x0, 158), 0.5, SOFT)
-    _yazi(tuval, "KUSURLAR  (tahmin  <-  gercek)", (x0, 200), 0.45, SOFT)
-    satir = 16
-    for i, (k, t, p) in enumerate(zip(kart.kusurlar, sonuc.tahminler, sonuc.olasiliklar)):
-        if i == satir:
-            _yazi(tuval, f"... +{n - satir} kusur daha", (x0, 228 + i * 25), 0.45, SOFT)
-            break
-        ok = t == k.gercek
-        metin = f"#{i + 1:<2d} {t:<10s} %{p * 100:3.0f}" + ("" if ok else f"   <- {k.gercek}")
-        _yazi(tuval, metin, (x0, 228 + i * 25), 0.5, DOGRU if ok else YANLIS, 1 if ok else 2)
-    _yazi(tuval, "1-6 model  n/p kart  t sablon  a 6 model  k kesim modu  q cikis", (x0, H - 44), 0.42, SOFT)
-    _yazi(tuval, NOT, (x0, H - 20), 0.42, SOFT)
-    return tuval
+def ciz_kucuk_kart(kart, aktif_dosya, boyut, aktif_renk=ACC):
+    """Ana ekrandaki kucuk kart: tum kusurlar ince gri, gosterilen kusur kalin renkli kutu."""
+    img = _kart_bgr(kart.test_yolu, boyut)
+    olcek = boyut / 640
+    aktif = None
+    for k in kart.kusurlar:
+        x1, y1, x2, y2 = (int(round(v * olcek)) for v in k.kutu)
+        if k.dosya == aktif_dosya:
+            aktif = (x1, y1, x2, y2)
+        else:
+            cv2.rectangle(img, (x1, y1), (x2, y2), GRI, 1)
+    if aktif:
+        x1, y1, x2, y2 = aktif
+        cv2.rectangle(img, (x1 - 3, y1 - 3), (x2 + 3, y2 + 3), aktif_renk, 3)
+    return img
 
 
 def ciz_sablon(kart, sonuc, model_adi, no, toplam):
@@ -173,7 +164,7 @@ def ciz_sablon(kart, sonuc, model_adi, no, toplam):
     _yazi(tuval, "Kusursuz sablon", (xb, 28), 0.6, INK, 2)
     d, n, skor_metni, ms_metni = _ozet(kart, sonuc)
     _yazi(tuval, f"{model_adi}:  {skor_metni}   |   {ms_metni}", (xa, 690), 0.6, DOGRU if d == n else YANLIS, 2)
-    _yazi(tuval, NOT, (xa, 712), 0.42, SOFT)
+    _yazi(tuval, NOT + "     t: ana ekrana don   n/p: sonraki/onceki", (xa, 712), 0.42, SOFT)
     return tuval
 
 
@@ -190,5 +181,6 @@ def ciz_alti_model(kart, sonuclar, no, toplam):
         _yazi(tuval, f"{i + 1} {ad}", (x + 14, y + 22), 0.6, INK, 2)
         _yazi(tuval, f"{skor_metni}   {sonuc.ms_toplam:.1f} ms", (x + 14, y + 42), 0.55,
               DOGRU if d == n else YANLIS, 2)
-    _yazi(tuval, f"Kart {kart.ad} ({no}/{toplam})  |  yesil dogru, kirmizi yanlis", (14, H - 6), 0.4, SOFT)
+    _yazi(tuval, f"Kart {kart.ad} ({no}/{toplam})  |  yesil dogru, kirmizi yanlis  |  a: ana ekrana don",
+          (14, H - 6), 0.4, SOFT)
     return tuval

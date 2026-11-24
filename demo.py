@@ -6,17 +6,19 @@ Kurulum (bir kez):
 
 Calistirma (train.py'nin urettigi "cikti" klasoru bu dosyanin yaninda olmali):
   python demo.py --source veri/test   # PCB projesi: test goruntuleri sirayla gosterilir
-  python demo.py --source veri/test --mod kart   # dogrudan tam kart modunda basla
   python demo.py                      # laptop kamerasi
   python demo.py --source video.mp4   # video dosyasi
   python demo.py --save kayit.mp4     # goruntuyu ayrica dosyaya kaydet (yedek icin)
 
+Ana ekran (veri/test kaynaginda): solda modelin gordugu kusur kesimi, ortada kusurun
+geldigi PCB karti (kusurun yeri kutulu), sagda tahmin ve 6 modelin karsilastirmasi.
+Kartlar icin DeepPCB/PCBData gerekir (--pcb). Kutular DeepPCB etiketlerinden gelir.
+
 Tuslar:
   1-6  model degistir        b  tum modelleri olc (karsilastirma tablosunu doldurur)
-  n / bosluk  sonraki goruntu (klasor kaynaginda)        q  cikis
-  k  kesim modu <-> tam kart modu (DeepPCB/PCBData gerekir, --pcb)
-  Kart modunda:  n / bosluk sonraki kart, p onceki kart,
-                 t sablonla yan yana (ac/kapa), a 6 model birden (ac/kapa)
+  n / bosluk  sonraki goruntu        p  onceki goruntu        q  cikis
+  t  karti kusursuz sablonla yan yana goster (ac/kapa)
+  a  ayni kartta 6 modelin tahminleri (ac/kapa)
 """
 import argparse
 import json
@@ -29,13 +31,16 @@ import cv2
 import numpy as np
 import onnxruntime as ort
 
-from kart import HARIC_VARSAYILAN, ciz_alti_model, ciz_kart, ciz_sablon, kart_listesi, kart_sonucu, kart_yukle
+from kart import (DOGRU, HARIC_VARSAYILAN, YANLIS, ciz_alti_model, ciz_kucuk_kart, ciz_sablon, kart_listesi,
+                  kart_sonucu, kart_yukle)
 
 MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 IMG = 224
+W, H = 1280, 720                      # tum ekranlar ayni boyutta; pencere ziplamaz
 FONT = cv2.FONT_HERSHEY_SIMPLEX
-INK, ACC, SOFT, GOOD = (61, 33, 20), (31, 80, 180), (120, 110, 100), (60, 140, 60)  # BGR
+INK, ACC, SOFT = (61, 33, 20), (31, 80, 180), (120, 110, 100)  # BGR
+ZEMIN = (241, 246, 247)
 
 
 def center_square(frame):
@@ -84,117 +89,139 @@ class Model:
 class FolderSource:
     """Test klasorundeki goruntuleri sirayla 'kamera' gibi verir (veri/test/<sinif>/*.png)."""
 
-    def __init__(self, root, hold, seed=0):
-        self.files = sorted(p for p in Path(root).rglob("*") if p.suffix.lower() in (".png", ".jpg", ".jpeg"))
+    def __init__(self, root, hold, haric=(), seed=0):
+        self.files = sorted(p for p in Path(root).rglob("*") if p.suffix.lower() in (".png", ".jpg", ".jpeg")
+                            and p.stem.rsplit("_", 1)[0] not in haric)
         if not self.files:
             raise SystemExit(f"{root} icinde goruntu yok")
         random.Random(seed).shuffle(self.files)
-        self.hold, self.i, self.t = hold, 0, time.perf_counter()
+        self.hold, self.i, self.t, self.durdur = hold, 0, time.perf_counter(), False
 
-    def next(self):
-        self.i, self.t = (self.i + 1) % len(self.files), time.perf_counter()
+    def next(self, adim=1):
+        self.i, self.t = (self.i + adim) % len(self.files), time.perf_counter()
+
+    @property
+    def current(self):
+        return self.files[self.i]
 
     def read(self):
-        if time.perf_counter() - self.t > self.hold:
+        if not self.durdur and time.perf_counter() - self.t > self.hold:
             self.next()
-        f = self.files[self.i]
+        f = self.current
         return True, cv2.imread(str(f)), f.parent.name
 
     def release(self):
         pass
 
 
-def draw(square, models, cur, probs, classes, fps, true=None, size=640, panel=520):
-    view = cv2.resize(square, (size, size), interpolation=cv2.INTER_NEAREST if true else cv2.INTER_LINEAR)
-    canvas = np.full((size, size + panel, 3), (241, 246, 247), np.uint8)
-    canvas[:, :size] = view
-    x0 = size + 24
-    m = models[cur]
+class KartBaglami:
+    """Kesim dosyasindan kaynak PCB kartina: kart, kusur ve (kart, model) sonuclari onbellekte."""
 
-    cv2.putText(canvas, m.name, (x0, 44), FONT, 0.95, INK, 2, cv2.LINE_AA)
-    sub = f"{m.params} M parametre | {m.size_mb:.1f} MB | test Top-1 %{m.top1}"
-    cv2.putText(canvas, sub, (x0, 72), FONT, 0.48, SOFT, 1, cv2.LINE_AA)
-
-    cv2.putText(canvas, f"{m.ms:.1f} ms", (x0, 132), FONT, 1.3, ACC, 3, cv2.LINE_AA)
-    cv2.putText(canvas, f"model: {1000 / m.ms:.0f} FPS   toplam: {fps:.0f} FPS",
-                (x0, 160), FONT, 0.5, SOFT, 1, cv2.LINE_AA)
-
-    cv2.putText(canvas, "TAHMIN", (x0, 204), FONT, 0.5, SOFT, 1, cv2.LINE_AA)
-    if true is not None:
-        ok = classes[int(np.argmax(probs))] == true
-        cv2.putText(canvas, f"gercek: {true}  ->  {'DOGRU' if ok else 'YANLIS'}", (x0 + 90, 204),
-                    FONT, 0.5, GOOD if ok else (40, 40, 200), 2, cv2.LINE_AA)
-    for i, k in enumerate(np.argsort(probs)[::-1][:3]):
-        y = 232 + i * 38
-        p = float(probs[k])
-        cv2.rectangle(canvas, (x0, y - 14), (x0 + int(p * (panel - 48)), y + 8), (205, 225, 240), -1)
-        cv2.putText(canvas, f"{classes[k].replace('_', ' ')}  %{p * 100:.0f}", (x0 + 6, y + 3),
-                    FONT, 0.58, INK if i else GOOD, 2 if i == 0 else 1, cv2.LINE_AA)
-
-    y = 372
-    cv2.putText(canvas, "KARSILASTIRMA  (b: hepsini olc)", (x0, y), FONT, 0.5, SOFT, 1, cv2.LINE_AA)
-    for label, dx in (("model", 22), ("Top-1", 232), ("ms", 318)):
-        cv2.putText(canvas, label, (x0 + dx, y + 26), FONT, 0.45, SOFT, 1, cv2.LINE_AA)
-    measured = [mm.ms for mm in models if mm.ms]
-    slowest = max(measured) if measured else 1.0
-    for i, mm in enumerate(models):
-        yy = y + 52 + i * 30
-        col = ACC if i == cur else INK
-        cv2.putText(canvas, f"{i + 1}  {mm.name}", (x0, yy), FONT, 0.5, col, 2 if i == cur else 1, cv2.LINE_AA)
-        cv2.putText(canvas, f"%{mm.top1}", (x0 + 232, yy), FONT, 0.5, col, 1, cv2.LINE_AA)
-        if mm.ms:
-            cv2.putText(canvas, f"{mm.ms:5.1f}", (x0 + 310, yy), FONT, 0.5, col, 1, cv2.LINE_AA)
-            cv2.rectangle(canvas, (x0 + 372, yy - 10), (x0 + 372 + int(100 * mm.ms / slowest), yy), col, -1)
-        else:
-            cv2.putText(canvas, "  -", (x0 + 310, yy), FONT, 0.5, SOFT, 1, cv2.LINE_AA)
-
-    cv2.putText(canvas, "1-6: model   b: olc   q: cikis", (x0, size - 20), FONT, 0.48, SOFT, 1, cv2.LINE_AA)
-    return canvas
-
-
-class KartModu:
-    """Tam kart modu durumu: hangi kart, hangi ekran; (kart, model) sonuclari onbellekte."""
-
-    def __init__(self, pcb, haric, models, classes):
+    def __init__(self, pcb, models, classes):
         self.pcb, self.models, self.classes = Path(pcb), models, classes
-        if not (self.pcb / "test.txt").exists():
-            raise SystemExit(f"HATA: {self.pcb / 'test.txt'} yok. DeepPCB klonlanmali ya da --pcb verilmeli.")
-        self.liste = kart_listesi(self.pcb, haric)
-        self.i, self.ekran = 0, "panel"            # panel | sablon | alti
-        self._kart, self._kart_i, self._sonuc = None, None, {}
+        self.harita = {}
+        if (self.pcb / "test.txt").exists():
+            self.harita = {Path(img).stem: (img, ann) for img, ann in kart_listesi(self.pcb, haric=())}
+        else:
+            print(f"UYARI: {self.pcb / 'test.txt'} yok; kart gorunumu kapali (DeepPCB klonlanmali ya da --pcb)")
+        self.siralar = {ad: i for i, ad in enumerate(self.harita)}
+        self.kart, self._sonuc = None, {}
 
-    def kart(self):
-        if self._kart_i != self.i:
-            self._kart, self._kart_i, self._sonuc = kart_yukle(self.pcb, *self.liste[self.i]), self.i, {}
-        return self._kart
+    def bul(self, dosya):
+        """.../test/<sinif>/<kart>_<i>.png -> (Kart, Kusur); kart yoksa (None, None)."""
+        dosya = Path(dosya)
+        ad = dosya.stem.rsplit("_", 1)[0]
+        if ad not in self.harita:
+            return None, None
+        if self.kart is None or self.kart.ad != ad:
+            self.kart, self._sonuc = kart_yukle(self.pcb, *self.harita[ad]), {}
+        hedef = f"test/{dosya.parent.name}/{dosya.name}"
+        return self.kart, next((k for k in self.kart.kusurlar if k.dosya == hedef), None)
 
     def sonuc(self, j):
         if j not in self._sonuc:
             m = self.models[j]
             self._sonuc[j] = kart_sonucu(lambda x: softmax(m.sess.run(None, {m.inp: x})[0][0]),
-                                         self.kart(), self.classes)
+                                         self.kart, self.classes)
         return self._sonuc[j]
 
-    def ciz(self, cur):
-        k, no, n = self.kart(), self.i + 1, len(self.liste)
-        if self.ekran == "alti":
-            return ciz_alti_model(k, {m.name: self.sonuc(j) for j, m in enumerate(self.models)}, no, n)
-        f = ciz_sablon if self.ekran == "sablon" else ciz_kart
-        return f(k, self.sonuc(cur), self.models[cur].name, no, n)
+    def ciz(self, gorunum, cur):
+        no, n = self.siralar[self.kart.ad] + 1, len(self.harita)
+        if gorunum == "alti":
+            return ciz_alti_model(self.kart, {m.name: self.sonuc(j) for j, m in enumerate(self.models)}, no, n)
+        return ciz_sablon(self.kart, self.sonuc(cur), self.models[cur].name, no, n)
 
-    def tus(self, key):
-        """Kart moduna ozgu tuslar. Doner: ekran yeniden cizilmeli mi."""
-        if key in (ord("n"), ord(" ")):
-            self.i = (self.i + 1) % len(self.liste)
-        elif key == ord("p"):
-            self.i = (self.i - 1) % len(self.liste)
-        elif key == ord("t"):
-            self.ekran = "panel" if self.ekran == "sablon" else "sablon"
-        elif key == ord("a"):
-            self.ekran = "panel" if self.ekran == "alti" else "alti"
+
+def _yazi(canvas, metin, xy, olcek=0.5, renk=INK, kalin=1):
+    cv2.putText(canvas, metin, xy, FONT, olcek, renk, kalin, cv2.LINE_AA)
+
+
+def draw(square, models, cur, probs, classes, fps, true=None, kart=None, kusur=None):
+    """Ana ekran: kesim (sol), kaynak kart (orta), tahmin (sag ust), karsilastirma (sag alt)."""
+    canvas = np.full((H, W, 3), ZEMIN, np.uint8)
+    m = models[cur]
+    pred = classes[int(np.argmax(probs))]
+    ok = None if true is None else pred == true
+
+    # sol: modelin gordugu kesim
+    S, x_k, y_k = 520, 20, 50
+    canvas[y_k:y_k + S, x_k:x_k + S] = cv2.resize(
+        square, (S, S), interpolation=cv2.INTER_NEAREST if true else cv2.INTER_LINEAR)
+    _yazi(canvas, "Modelin gordugu kesim (224x224)", (x_k, 36), 0.55, INK, 2)
+
+    # orta: kaynak kart
+    B, x_b, y_b = 320, 560, 50
+    if kart is not None and kusur is not None:
+        renk = ACC if ok is None else (DOGRU if ok else YANLIS)
+        canvas[y_b:y_b + B, x_b:x_b + B] = ciz_kucuk_kart(kart, kusur.dosya, B, renk)
+        sira = kart.kusurlar.index(kusur) + 1
+        _yazi(canvas, f"Kart {kart.ad}  kusur {sira}/{len(kart.kusurlar)}", (x_b, 36), 0.55, INK, 2)
+    else:
+        cv2.rectangle(canvas, (x_b, y_b), (x_b + B, y_b + B), (215, 215, 215), 1)
+        _yazi(canvas, "Kart gorunumu yalnizca", (x_b + 60, y_b + 150), 0.5, SOFT)
+        _yazi(canvas, "veri/test kaynaginda", (x_b + 70, y_b + 176), 0.5, SOFT)
+
+    # sag ust: secili model ve tahmin
+    x0 = 900
+    _yazi(canvas, m.name, (x0, 72), 0.8, INK, 2)
+    _yazi(canvas, f"{m.params} M param | {m.size_mb:.1f} MB | Top-1 %{m.top1}", (x0, 98), 0.42, SOFT)
+    _yazi(canvas, f"{m.ms:.1f} ms", (x0, 150), 1.2, ACC, 3)
+    _yazi(canvas, f"model {1000 / m.ms:.0f} FPS   toplam {fps:.0f} FPS", (x0, 176), 0.45, SOFT)
+    _yazi(canvas, "TAHMIN", (x0, 212), 0.45, SOFT)
+    ilk_renk = INK if ok is None else (DOGRU if ok else YANLIS)
+    for i, k in enumerate(np.argsort(probs)[::-1][:3]):
+        y = 240 + i * 34
+        p = float(probs[k])
+        cv2.rectangle(canvas, (x0, y - 14), (x0 + int(p * 340), y + 8), (205, 225, 240), -1)
+        _yazi(canvas, f"{classes[k]}  %{p * 100:.0f}", (x0 + 6, y + 3), 0.58, INK if i else ilk_renk,
+              2 if i == 0 else 1)
+    if ok is not None:
+        _yazi(canvas, f"gercek: {true}  ->  {'DOGRU' if ok else 'YANLIS'}", (x0, 352), 0.55,
+              DOGRU if ok else YANLIS, 2)
+
+    # sag alt: karsilastirma
+    x1, y = 560, 420
+    _yazi(canvas, "KARSILASTIRMA  (b: hepsini ayni kesimde olc)", (x1, y), 0.5, SOFT)
+    for label, dx in (("model", 22), ("Top-1 (test)", 250), ("ms", 380)):
+        _yazi(canvas, label, (x1 + dx, y + 26), 0.45, SOFT)
+    measured = [mm.ms for mm in models if mm.ms]
+    slowest = max(measured) if measured else 1.0
+    for i, mm in enumerate(models):
+        yy = y + 56 + i * 34
+        col = ACC if i == cur else INK
+        _yazi(canvas, f"{i + 1}  {mm.name}", (x1, yy), 0.55, col, 2 if i == cur else 1)
+        _yazi(canvas, f"%{mm.top1}", (x1 + 250, yy), 0.55, col, 1)
+        if mm.ms:
+            _yazi(canvas, f"{mm.ms:5.1f}", (x1 + 370, yy), 0.55, col, 1)
+            cv2.rectangle(canvas, (x1 + 440, yy - 12), (x1 + 440 + int(250 * mm.ms / slowest), yy), col, -1)
         else:
-            return False
-        return True
+            _yazi(canvas, "  -", (x1 + 370, yy), 0.55, SOFT, 1)
+
+    _yazi(canvas, "1-6 model   n / bosluk sonraki   p onceki   b olc   t sablon   a 6 model   q cikis",
+          (20, 610), 0.5, SOFT)
+    _yazi(canvas, "Kutular DeepPCB etiketlerinden gelir; model kusuru bulmaz, yalnizca siniflandirir.",
+          (20, 640), 0.45, SOFT)
+    return canvas
 
 
 def main():
@@ -206,10 +233,10 @@ def main():
     ap.add_argument("--no-window", action="store_true", help="pencere acma (yalnizca --save ile)")
     ap.add_argument("--hold", type=float, default=2.0, help="klasor kaynaginda her goruntunun ekranda kalma suresi (sn)")
     ap.add_argument("--max-frames", type=int, default=0, help="--no-window ile kac kare kaydedilecegi")
-    ap.add_argument("--mod", choices=["kesim", "kart"], default="kesim", help="baslangic modu")
-    ap.add_argument("--pcb", default="DeepPCB/PCBData", help="tam kart modu icin DeepPCB/PCBData klasoru")
+    ap.add_argument("--pcb", default="DeepPCB/PCBData", help="kart gorunumu icin DeepPCB/PCBData klasoru")
     ap.add_argument("--haric", nargs="*", default=list(HARIC_VARSAYILAN),
-                    help="kart modunda gosterilmeyecek kartlar (varsayilan: uzerine yazi cizilmis 44000020)")
+                    help="gosterilmeyecek kartlar (varsayilan: uzerine yazi cizilmis 44000020)")
+    ap.add_argument("--gorunum", choices=["ana", "sablon", "alti"], default="ana", help="baslangic gorunumu")
     args = ap.parse_args()
 
     d = Path(args.dir)
@@ -226,28 +253,34 @@ def main():
 
     is_folder = Path(args.source).is_dir()
     if is_folder:
-        cap = FolderSource(args.source, args.hold)
+        cap = FolderSource(args.source, args.hold, args.haric)
     else:
         cap = cv2.VideoCapture(int(args.source) if args.source.isdigit() else args.source)
         if not cap.isOpened():
             raise SystemExit(f"Kaynak acilamadi: {args.source}")
     is_file = not args.source.isdigit() and not is_folder
+    baglam = KartBaglami(args.pcb, models, classes) if is_folder else None
 
-    kart_m = KartModu(args.pcb, args.haric, models, classes) if args.mod == "kart" else None
-    mod, kart_tuval = args.mod, None
+    gorunum, tuval = args.gorunum, None      # ana | sablon | alti
     writer, cur, last, fps, n_frames = None, 0, time.perf_counter(), 0.0, 0
     while True:
         n_frames += 1
         if args.no_window and args.max_frames and n_frames > args.max_frames:
             break
-        if mod == "kart":
-            if kart_tuval is None:           # yalnizca kart/model/ekran degisince yeniden ciz
-                kart_tuval = kart_m.ciz(cur)
-            canvas = kart_tuval
+        kart = kusur = None
+        if is_folder and baglam:
+            kart, kusur = baglam.bul(cap.current)
+        if gorunum != "ana" and kart is None:
+            gorunum = "ana"                  # kart yoksa sablon/6 model gosterilemez
+        if gorunum != "ana":
+            if tuval is None:                # yalnizca kart/model/gorunum degisince yeniden ciz
+                tuval = baglam.ciz(gorunum, cur)
+            canvas = tuval
         else:
             true = None
             if is_folder:
                 ok, frame, true = cap.read()
+                kart, kusur = baglam.bul(cap.current) if baglam else (None, None)
             else:
                 ok, frame = cap.read()
             if not ok:
@@ -262,37 +295,32 @@ def main():
             now = time.perf_counter()
             fps = 0.9 * fps + 0.1 / max(now - last, 1e-6) if fps else 1 / max(now - last, 1e-6)
             last = now
-            canvas = draw(square, models, cur, probs, classes, fps, true)
+            canvas = draw(square, models, cur, probs, classes, fps, true, kart, kusur)
 
         if args.save:
             if writer is None:
-                h, w = canvas.shape[:2]
-                writer = cv2.VideoWriter(args.save, cv2.VideoWriter_fourcc(*"mp4v"), 20, (w, h))
-                boyut = (w, h)
-            writer.write(canvas if canvas.shape[1::-1] == boyut else cv2.resize(canvas, boyut))
+                writer = cv2.VideoWriter(args.save, cv2.VideoWriter_fourcc(*"mp4v"), 20, (W, H))
+            writer.write(canvas)
         if args.no_window:
             continue
 
         cv2.imshow("Mobil model karsilastirma", canvas)
-        key = cv2.waitKey(30 if mod == "kart" else 1) & 0xFF
+        key = cv2.waitKey(30 if gorunum != "ana" else 1) & 0xFF
         if key == ord("q"):
             break
         if ord("1") <= key < ord("1") + len(models):
-            cur = key - ord("1")
-            kart_tuval = None
-        if key == ord("k"):                  # kesim <-> kart
-            mod = "kesim" if mod == "kart" else "kart"
-            if mod == "kart" and kart_m is None:
-                kart_m = KartModu(args.pcb, args.haric, models, classes)
-            kart_tuval, last = None, time.perf_counter()
-            continue
-        if mod == "kart":
-            if kart_m.tus(key):
-                kart_tuval = None
-            continue
-        if key in (ord("n"), ord(" ")) and is_folder:  # sonraki goruntu
-            cap.next()
-        if key == ord("b"):  # ayni kare uzerinde tum modelleri olc
+            cur, tuval = key - ord("1"), None
+        if key in (ord("n"), ord(" "), ord("p")) and is_folder:  # sonraki / onceki goruntu
+            cap.next(-1 if key == ord("p") else 1)
+            tuval = None
+        if key in (ord("t"), ord("a")) and kart is not None:
+            hedef = "sablon" if key == ord("t") else "alti"
+            gorunum = "ana" if gorunum == hedef else hedef
+            if is_folder:
+                cap.durdur = gorunum != "ana"   # sablon/6 model acikken otomatik ilerleme durur
+                cap.t = time.perf_counter()
+            tuval, last = None, time.perf_counter()
+        if key == ord("b") and gorunum == "ana":  # ayni kare uzerinde tum modelleri olc
             for m in models:
                 m.times.clear()
                 for _ in range(25):

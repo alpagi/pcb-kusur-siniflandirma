@@ -56,3 +56,11 @@ Tespit (kutuları modelin bulması), INT8 seçimi, Grad-CAM'in demoda gösterilm
 tahminlerin `tahminler.csv` ile aynılığı, çizim fonksiyonlarının 720×1280×3 uint8 döndürmesi,
 `skor`. Gerçek veri gerektiren testler `DeepPCB/` ya da `veri/` yoksa atlanır.
 Son adım: kullanıcıyla bu Mac'te elle deneme; Windows denemesi diğer PC'de.
+
+## Revizyon (24.11.2026, kullanıcı isteği)
+
+Ayrı kart modu (`k`) kaldırıldı. Kullanıcı ayrı ekran açılmasını istemedi; ilk ekran zenginleştirildi:
+tek pencere 1280×720, solda kesim, ortada kusurun geldiği kart (gösterilen kusur kalın renkli kutu,
+diğerleri ince gri), sağ üstte tahmin, sağ altta 6 model karşılaştırması. `t` (şablon) ve `a`
+(6 model) aynı pencerede, aynı boyutta açılır/kapanır; açıkken otomatik ilerleme durur. `p` önceki
+görüntü. `44000020` kesimleri ana ekrandan da çıkarıldı.

@@ -39,8 +39,8 @@ laptopta canlı gösterilecek.
 | `analiz.py` | 3 seed ana tablo, McNemar, hata galerisi, `--haric` duyarlılık tablosu → `analiz/` | Mac | Çalıştırıldı |
 | `kaggle/pcb_egitim.ipynb`, `kaggle/pcb_seedler.ipynb` | Kaggle not defterleri (tam eğitim / yalnızca seed 43-44) | Kaggle | Kullanıldı |
 | `tests/` | pytest testleri (22) | `.venv/bin/python -m pytest -q` | Hepsi geçiyor |
-| `demo.py` | Canlı gösterim: model değiştirme, tahmin, ms, FPS; `k` ile tam kart modu | Demo laptopu (onnxruntime + OpenCV + Pillow) | Kesim modu pencereli çalıştı (16.11.2026). Kart modu testli ve headless çalıştı (24.11.2026); pencereli ve Windows denemesi bekleniyor. Yedek video yok |
-| `kart.py` | Tam kart modu: test kartları, kesimler (prepare ile birebir), sonuçlar, 3 ekran çizimi | Demo laptopu | Testli (kesimler `veri/test` ile piksel piksel aynı) |
+| `demo.py` | Canlı gösterim (tek pencere 1280×720): kesim + kaynak kart (kusur kutulu) + tahmin + 6 model karşılaştırması; `t` şablon, `a` 6 model | Demo laptopu (onnxruntime + OpenCV + Pillow) | Testli, headless çalıştı (24.11.2026); pencereli deneme ve Windows denemesi bekleniyor. Yedek video yok |
+| `kart.py` | Kart görünümü: test kartları, kesimler (prepare ile birebir), sonuçlar, küçük kart / şablon / 6 model çizimi | Demo laptopu | Testli (kesimler `veri/test` ile piksel piksel aynı) |
 
 ## Sürüm kontrolü (GitHub, gizli repo)
 
@@ -140,9 +140,11 @@ python demo.py --source veri/test
 ```
 
 Demo tuşları: `1-6` model, `n`/boşluk sonraki görüntü, `b` tüm modelleri ölç, `q` çıkış.
-`k` kesim ↔ tam kart modu (`--mod kart` ile doğrudan kart modunda başlar; `DeepPCB/PCBData` gerekir).
-Kart modunda: `n`/boşluk sonraki, `p` önceki kart, `t` şablonla yan yana, `a` 6 model birden.
-Kutular DeepPCB etiketlerinden gelir; model yalnızca sınıflandırır. `44000020` kartı varsayılan hariç.
+Ana ekran tek pencere: solda kesim, ortada kusurun geldiği kart (kusur kutulu; `DeepPCB/PCBData`
+gerekir, `--pcb`), sağda tahmin ve 6 model karşılaştırması. `p` önceki görüntü, `t` kartı şablonla
+yan yana, `a` aynı kartta 6 model (ikisi de aç/kapa, aynı pencerede; açıkken otomatik ilerleme durur).
+Kullanıcı ayrı ekran/mod istemedi (24.11.2026): her şey aynı pencerede, boyut sabit.
+Kutular DeepPCB etiketlerinden gelir; model yalnızca sınıflandırır. `44000020` varsayılan hariç.
 `--save kayit.mp4` ekranı kaydeder (sunum günü yedek).
 
 ## Veri hazırlama: bilinen sonuçlar

@@ -89,29 +89,40 @@ def resimli_sahte_kart(tmp_path):
 
 
 def test_cizimler_boyut(tmp_path):
-    from kart import ciz_alti_model, ciz_kart, ciz_sablon
+    from kart import ciz_alti_model, ciz_kucuk_kart, ciz_sablon
     kart = resimli_sahte_kart(tmp_path)
     sonuc = Sonuc(["open", "copper"], [0.9, 0.6], 3.2)
-    for tuval in (ciz_kart(kart, sonuc, "ShuffleNetV2", 1, 499),
-                  ciz_sablon(kart, sonuc, "ShuffleNetV2", 1, 499),
+    for tuval in (ciz_sablon(kart, sonuc, "ShuffleNetV2", 1, 499),
                   ciz_alti_model(kart, {f"M{i}": sonuc for i in range(6)}, 1, 499)):
         assert tuval.shape == (720, 1280, 3) and tuval.dtype == np.uint8
+    kucuk = ciz_kucuk_kart(kart, kart.kusurlar[1].dosya, 320)
+    assert kucuk.shape == (320, 320, 3)
+    assert (kucuk != 255).any()                         # kutular cizildi
 
 
 @gercek_veri
 @pytest.mark.skipif(not (CIKTI / "ShuffleNetV2.onnx").exists(), reason="seed 42 modelleri yok")
-def test_demo_kart_modu_gezinme():
+def test_demo_ana_ekran_ve_kart_baglami():
     import json
-    from demo import KartModu, Model
+    import cv2
+    from demo import FolderSource, KartBaglami, Model, draw
     results = json.loads((CIKTI / "results.json").read_text())
+    classes = (CIKTI / "classes.txt").read_text().split()
     models = [Model(n, CIKTI / f"{n}.onnx", results[n], 2) for n in ("ShuffleNetV2", "MobileNetV4-Conv-S")]
-    km = KartModu(PCB, ["44000020"], models, (CIKTI / "classes.txt").read_text().split())
-    assert len(km.liste) == 499
-    assert km.ciz(0).shape == (720, 1280, 3)
-    assert km.tus(ord("p")) and km.i == 498             # basa sarar
-    assert km.tus(ord("n")) and km.i == 0
-    assert km.tus(ord("t")) and km.ekran == "sablon"
-    assert km.tus(ord("a")) and km.ekran == "alti"
-    assert km.ciz(1).shape == (720, 1280, 3)
-    assert km.tus(ord("a")) and km.ekran == "panel"
-    assert not km.tus(ord("x"))
+    src = FolderSource(VERI / "test", hold=99, haric=["44000020"])
+    assert not any("44000020" in f.name for f in src.files)
+    baglam = KartBaglami(PCB, models, classes)
+    kart, kusur = baglam.bul(src.current)
+    assert kart is not None and kusur is not None
+    assert kusur.dosya == f"test/{src.current.parent.name}/{src.current.name}"
+    ok, frame, true = src.read()
+    from demo import center_square, preprocess
+    sq = center_square(frame)
+    probs = models[0].run(preprocess(sq))
+    assert draw(sq, models, 0, probs, classes, 30.0, true, kart, kusur).shape == (720, 1280, 3)
+    assert draw(sq, models, 0, probs, classes, 30.0).shape == (720, 1280, 3)   # kamera: kart yok
+    assert baglam.ciz("sablon", 0).shape == (720, 1280, 3)
+    assert baglam.ciz("alti", 1).shape == (720, 1280, 3)
+    src.next(-1)
+    assert src.i == len(src.files) - 1                  # p: basa sarar
+    assert baglam.bul(Path("x/test/open/99999999_00.png")) == (None, None)
