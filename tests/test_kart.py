@@ -78,3 +78,21 @@ def test_tahminler_csv_ile_ayni():
         kart = kart_yukle(PCB, img, ann)
         sonuc = kart_sonucu(calistir, kart, siniflar)
         assert sonuc.tahminler == [beklenen[k.dosya] for k in kart.kusurlar]
+
+
+def resimli_sahte_kart(tmp_path):
+    t, s = tmp_path / "k_test.jpg", tmp_path / "k_temp.jpg"
+    Image.new("L", (640, 640), 255).save(t)
+    Image.new("L", (640, 640), 200).save(s)
+    k = sahte_kart()
+    return Kart(k.ad, t, s, k.kusurlar)
+
+
+def test_cizimler_boyut(tmp_path):
+    from kart import ciz_alti_model, ciz_kart, ciz_sablon
+    kart = resimli_sahte_kart(tmp_path)
+    sonuc = Sonuc(["open", "copper"], [0.9, 0.6], 3.2)
+    for tuval in (ciz_kart(kart, sonuc, "ShuffleNetV2", 1, 499),
+                  ciz_sablon(kart, sonuc, "ShuffleNetV2", 1, 499),
+                  ciz_alti_model(kart, {f"M{i}": sonuc for i in range(6)}, 1, 499)):
+        assert tuval.shape == (720, 1280, 3) and tuval.dtype == np.uint8
