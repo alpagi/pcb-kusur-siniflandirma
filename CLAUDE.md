@@ -38,7 +38,9 @@ laptopta canlı gösterilecek.
 | `istatistik.py` | Metrikler, ortalama ± sapma, kesin McNemar, Holm | Her yerde | Testli |
 | `analiz.py` | 3 seed ana tablo, McNemar, hata galerisi, `--haric` duyarlılık tablosu → `analiz/` | Mac | Çalıştırıldı |
 | `kaggle/pcb_egitim.ipynb`, `kaggle/pcb_seedler.ipynb` | Kaggle not defterleri (tam eğitim / yalnızca seed 43-44) | Kaggle | Kullanıldı |
-| `tests/` | pytest testleri (22) | `.venv/bin/python -m pytest -q` | Hepsi geçiyor |
+| `tests/` | pytest testleri (31; PyTorch yoksa 1'i atlanır) | `.venv/bin/python -m pytest -q` | Hepsi geçiyor |
+| `requirements.txt`, `requirements-torch.txt` | Doğrulanmış paket sürümleri (hafif / PyTorch'lu) | Her yerde | |
+| `docs/KURULUM_WINDOWS.md` | Diğer PC (Windows) kurulum, demo, kesin hız ölçümü rehberi | Windows | Yazıldı; Windows'ta henüz denenmedi |
 | `demo.py` | Canlı gösterim (tek pencere 1280×720): kesim + kaynak kart (kusur kutulu) + tahmin + 6 model karşılaştırması; `t` şablon, `a` 6 model | Demo laptopu (onnxruntime + OpenCV + Pillow) | Testli, headless çalıştı (24.11.2026); pencereli deneme ve Windows denemesi bekleniyor. Yedek video yok |
 | `kart.py` | Kart görünümü: test kartları, kesimler (prepare ile birebir), sonuçlar, küçük kart / şablon / 6 model çizimi | Demo laptopu | Testli (kesimler `veri/test` ile piksel piksel aynı) |
 

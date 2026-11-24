@@ -31,6 +31,10 @@ def cpu_name():
             name = subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
         elif platform.system() == "Linux":
             name = next(l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name"))
+        elif platform.system() == "Windows":
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as k:
+                name = winreg.QueryValueEx(k, "ProcessorNameString")[0].strip()
         else:
             name = platform.processor()
     except Exception:
