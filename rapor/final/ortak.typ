@@ -3,6 +3,12 @@
 #let S = json("/rapor/final/veri/sayilar.json")
 #let onolcum = super[\*]
 
+#let binlik(n) = {
+  let t = str(n)
+  let k = t.len()
+  range(k).map(i => (if i > 0 and calc.rem(k - i, 3) == 0 { "." } else { "" }) + t.at(i)).join()
+}
+
 #let _baslik(..h) = table.header(..h.pos().map(x => text(weight: "bold", x)))
 #let _ayar = (stroke: none, inset: (x: 5pt, y: 3.5pt))
 
@@ -48,11 +54,11 @@
 #let kume-tablosu() = table(
   .._ayar, columns: 3 + S.siniflar.len(), align: (left,) + (center,) * (2 + S.siniflar.len()),
   table.hline(),
-  _baslik([Küme], [Görüntü], [Kusur], ..S.siniflar.map(s => [#s])),
+  _baslik([Küme], [Görüntü], [Toplam kusur], ..S.siniflar.map(s => [#s])),
   table.hline(stroke: 0.5pt),
   ..("train", "val", "test").map(k => {
     let d = S.kume.at(k)
-    (k, str(d.goruntu), str(d.toplam)) + S.siniflar.map(s => str(d.at(s)))
+    (k, binlik(d.goruntu), binlik(d.toplam)) + S.siniflar.map(s => binlik(d.at(s)))
   }).flatten(),
   table.hline(),
 )

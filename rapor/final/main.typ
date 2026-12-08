@@ -7,15 +7,17 @@
 #set par(justify: true, leading: 0.68em, spacing: 1.1em)
 #set heading(numbering: "1.1")
 #show heading.where(level: 1): set block(above: 1.6em, below: 0.9em)
+#show figure: set block(above: 1.4em, below: 1.4em)
 #show figure.caption: set text(size: 9.5pt)
 #show figure.where(kind: table): set figure.caption(position: top)
 #show link: set text(fill: rgb("#1f50b4"))
 
 // ---- Kapak ----
 #page(numbering: none)[
+  #set text(hyphenate: false)
   #v(5cm)
   #align(center)[
-    #text(20pt, weight: "bold")[Altı Hafif Mimarinin PCB Kusur Sınıflandırmasında \ Aynı Koşullarda Karşılaştırılması]
+    #text(18pt, weight: "bold")[Altı Hafif Mimarinin PCB Kusur Sınıflandırmasında \ Aynı Koşullarda Karşılaştırılması]
     #v(0.8cm)
     #text(14pt)[Final Ön Rapor]
     #v(2.5cm)
