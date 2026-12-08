@@ -33,7 +33,7 @@ alt başlık "Final Ön Rapor", ekip, tarih.
    metrikler, 3 seed, kesin McNemar + Holm; hız ölçüm protokolü; Grad-CAM yöntemi.
 4. **Sonuçlar:** ana tablo (3 seed ort. ± sapma); sınıf bazında recall (3 seed ortalaması,
    `cikti/`, `cikti_s43/`, `cikti_s44/` içindeki `tahminler.csv`'den; `sekiller.py` bunu
-   `rapor/final/sekiller/sinif_recall.csv` olarak yazar, Typst okur); altı modelin toplam
+   `rapor/final/veri/sayilar.json`'a yazar, Typst okur); altı modelin toplam
    karışıklık matrisi (yeni şekil); McNemar (`analiz/mcnemar.png`); hız/boyut tablosu +
    doğruluk–gecikme grafiği (yeni şekil); Grad-CAM (`cikti/gradcam.png`,
    `analiz/gradcam_hatalar.png`).
@@ -71,9 +71,10 @@ tests/test_sekiller.py
 
 - Var olan şekiller kopyalanmaz; Typst `--root` proje klasörü olarak derlenir ve
   `analiz/`, `cikti/` dosyalarını doğrudan okur.
-- Tablolar elle yazılmaz: Typst `analiz/ana_tablo.csv`, `analiz/ana_tablo_haric.csv`,
-  `cikti/benchmark.json`, `cikti/kosullar.json` dosyalarını okur. Sayılar Türkçe ondalık
-  virgülle biçimlenir (tek bir yardımcı fonksiyon).
+- Tablolar elle yazılmaz: `rapor/sekiller.py` `analiz/ana_tablo.csv`, `analiz/ana_tablo_haric.csv`,
+  `analiz/mcnemar*.csv`, `cikti/benchmark.json`, `cikti/kosullar.json` ve `veri/` sayılarını okuyup
+  Türkçe ondalık virgülle biçimlenmiş `rapor/final/veri/sayilar.json` yazar (tek, testli Python
+  biçimleme fonksiyonu); Typst yalnızca bu JSON'u okur.
 - Metinde geçen ve tablodan türeyen sayılar (ör. "~7 kat daha hızlı") da mümkün olduğunca
   aynı dosyalardan hesaplanır.
 - Derleme: `typst compile --root . rapor/final/main.typ rapor/final/PCB_final_on_rapor.pdf`
