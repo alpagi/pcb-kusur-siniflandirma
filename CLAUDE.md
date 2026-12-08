@@ -232,7 +232,13 @@ Kutular DeepPCB etiketlerinden gelir; model yalnızca sınıflandırır. `440000
   3 koşu yapılıp medyanı alınacak.
 - [x] Canlı demonun denenmesi (16.11.2026, çalıştı). Yedek video kaydedilmeyecek; sunumda
   yalnızca canlı demo gösterilecek (ekip kararı).
-- [ ] Literatür taraması ve karşılaştırma tablosu
+- [x] Literatür taraması ve karşılaştırma tablosu (08.12.2026):
+  `reports/DeepPCB literatür karşılaştırması.md` (Türkçe, 5 tablo, 50 kaynak), kaynaklı ham notlar
+  `research_notes/DeepPCB literatür karşılaştırması/`. Özet: DeepPCB literatürü çoğunlukla tespit
+  (mAP@0.5 %96–99,3); resmi görüntü düzeyi ayrımla kesim sınıflandırması yapan hakemli yayın
+  bulunamadı; en yakını hakemsiz bir GitHub projesi (MobileNetV2 %98,83). Rapora geçmeden önce:
+  ShuffleNetV2/MobileNetV4/EfficientFormer yayın yerleri doğrulanmalı; † ‡ § işaretli sayılar
+  dikkatle kullanılmalı; gecikmeler kesin ölçümle güncellenmeli.
 - [ ] Rapor ve sunum (sonuç tablosu, karışıklık matrisleri, Grad-CAM, yorumlar)
 
 ## Tahmini süre
