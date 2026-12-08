@@ -192,6 +192,46 @@ def ciz_dogruluk_gecikme(ana, yol):
     plt.close(fig)
 
 
+def demo_ekranlari(cikti, pcb, dosya, hedef, threads=4):
+    """Canli demonun uc gorunumunu demonun kendi cizim koduyla PNG olarak kaydeder."""
+    import time
+
+    import cv2
+
+    import demo
+
+    d = Path(cikti)
+    classes = (d / "classes.txt").read_text(encoding="utf-8").splitlines()
+    results = json.loads((d / "results.json").read_text())
+    models = [demo.Model(n, d / f"{n}.onnx", info, threads)
+              for n, info in results.items() if (d / f"{n}.onnx").exists()]
+    square = demo.center_square(cv2.imread(str(dosya)))
+    x = demo.preprocess(square)
+    for m in models:                     # demodaki 'b' tusu gibi: hepsi ayni kesimde olculur
+        for _ in range(25):
+            m.run(x)
+    cur = next(i for i, m in enumerate(models) if m.name == "ShuffleNetV2")
+    baglam = demo.KartBaglami(pcb, models, classes)
+    kart, kusur = baglam.bul(dosya)
+    if kart is None:
+        raise SystemExit(f"{dosya} icin kart bulunamadi; DeepPCB/PCBData gerekli")
+    true = Path(dosya).parent.name
+    t0 = time.perf_counter()
+    for _ in range(20):                  # toplam FPS: on isleme + model + cizim
+        probs = models[cur].run(demo.preprocess(square))
+        demo.draw(square, models, cur, probs, classes, 1.0, true, kart, kusur)
+    fps = 20 / (time.perf_counter() - t0)
+    ekranlar = {"demo_ana.png": demo.draw(square, models, cur, probs, classes, fps, true, kart, kusur),
+                "demo_sablon.png": baglam.ciz("sablon", cur),
+                "demo_alti.png": baglam.ciz("alti", cur)}
+    yollar = []
+    for ad, tuval in ekranlar.items():
+        yol = Path(hedef) / ad
+        cv2.imwrite(str(yol), tuval)
+        yollar.append(yol)
+    return yollar
+
+
 def main():
     ap = argparse.ArgumentParser(description="Final on rapor sekilleri ve sayilar.json")
     ap.add_argument("--dirs", nargs="+", default=["cikti", "cikti_s43", "cikti_s44"])
@@ -220,6 +260,9 @@ def main():
         json.loads((ilk / "benchmark.json").read_text()), json.loads((ilk / "kosullar.json").read_text()),
         sinif_recall(seedler, siniflar), kume_sayilari(a.veri, siniflar), siniflar)
     (out / "veri" / "sayilar.json").write_text(json.dumps(sayilar, ensure_ascii=False, indent=1), encoding="utf-8")
+    if not a.demo_yok:
+        for yol in demo_ekranlari(ilk, a.pcb, a.demo_dosya, out / "sekiller"):
+            print("Yazildi:", yol)
     print("Yazildi:", out / "veri" / "sayilar.json")
 
 
