@@ -4,7 +4,7 @@
 
 Seed 42’de #binlik(S.kume.test.toplam) test kesiminin 94’ünde en az bir model yanılmıştır. Aşağıdaki
 galeri, bunlardan en çok modelin yanıldığı 24 kesimi gösterir; sıralama yanılan model sayısına, eşitlikte
-kesim adına göredir. Kesimler @sec-tartisma içinde yorumlanmaktadır.
+sınıf ve kesim adına göredir. Kesimler @sec-tartisma içinde yorumlanmaktadır.
 
 #figure(image("/rapor/final/sekiller/hata_galerisi.png", width: 100%), caption: [Seed 42’de en çok
 modelin yanıldığı 24 test kesimi. Her kesimin üstünde kesim adı (kart numarası ve kusur sırası), gerçek
@@ -53,7 +53,7 @@ proje kökünden çalıştırılır:
   python gradcam.py --data veri --dir cikti --per-class 2
   python benchmark.py --dir cikti
   python demo.py --source veri/test        # kartlar için DeepPCB/PCBData gerekir (--pcb)
-  # 5) Rapor: şekiller + sayilar.json (PyTorch, cikti/*.pt; atlamak için --gradcam-yok, --demo-yok)
+  # 5) Rapor: şekiller, sayilar.json, demo.json (PyTorch, cikti/*.pt; --gradcam-yok, --demo-yok)
   .venv/bin/python -m rapor.sekiller
   typst compile --root . rapor/final/main.typ rapor/final/PCB_final_on_rapor.pdf
   .venv/bin/python -m rapor.kontrol rapor/final/PCB_final_on_rapor.pdf

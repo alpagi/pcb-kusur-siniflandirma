@@ -1,0 +1,37 @@
+{
+ "kart": "12100157",
+ "kesim": 7,
+ "secili": "ShuffleNetV2",
+ "modeller": {
+  "MobileNetV1": {
+   "dogru": 6,
+   "toplam_ms": "30,8",
+   "kesim_ms": "4,4"
+  },
+  "MobileNetV2": {
+   "dogru": 6,
+   "toplam_ms": "26,3",
+   "kesim_ms": "3,8"
+  },
+  "MobileNetV3-Large": {
+   "dogru": 6,
+   "toplam_ms": "30,6",
+   "kesim_ms": "4,4"
+  },
+  "MobileNetV4-Conv-S": {
+   "dogru": 6,
+   "toplam_ms": "20,0",
+   "kesim_ms": "2,9"
+  },
+  "ShuffleNetV2": {
+   "dogru": 6,
+   "toplam_ms": "13,9",
+   "kesim_ms": "2,0"
+  },
+  "EfficientFormer-L1": {
+   "dogru": 6,
+   "toplam_ms": "87,7",
+   "kesim_ms": "12,5"
+  }
+ }
+}

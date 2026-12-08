@@ -1,4 +1,5 @@
 """Final on rapor icin sekilleri ve Turkce bicimlenmis sayilari (sayilar.json) uretir.
+Demo ekranlari uretildiginde (--demo-yok verilmezse) ekranlarda cizilen sureler demo.json'a yazilir.
 
 Calistirma (proje kokunden):
     .venv/bin/python -m rapor.sekiller
@@ -170,16 +171,16 @@ def ciz_model_karisiklik(matrisler, siniflar, yol, sutun=3):
     """Model basina karisiklik matrisleri tek sekilde (2x3); renk olcegi ortak, kosegen gri."""
     plt = _plt()
     from matplotlib.patches import Rectangle
-    hatalar = {m: v.astype(float) for m, v in matrisler.items()}
-    for h in hatalar.values():
+    hata_matrisi = {m: v.astype(float) for m, v in matrisler.items()}
+    for h in hata_matrisi.values():
         np.fill_diagonal(h, np.nan)
-    ust = max(np.nanmax(h) for h in hatalar.values())
+    ust = max(np.nanmax(h) for h in hata_matrisi.values())
     satir = -(-len(matrisler) // sutun)
     fig, axs = plt.subplots(satir, sutun, figsize=(6.4, 2.0 * satir + 0.3), squeeze=False,
                             layout="constrained")
     n = len(siniflar)
     for k, (ax, (model, m)) in enumerate(zip(axs.ravel(), matrisler.items())):
-        h = hatalar[model]
+        h = hata_matrisi[model]
         im = ax.imshow(h, cmap="Reds", vmin=0, vmax=ust)
         for i in range(n):
             ax.add_patch(Rectangle((i - 0.5, i - 0.5), 1, 1, color="#d9d9d9"))
@@ -226,6 +227,9 @@ def ciz_hata_galerisi(secim, veri, yol, sutun=6):
     import textwrap
 
     from PIL import Image
+    if not secim:
+        print("Hata yok; galeri uretilmedi")
+        return
     plt = _plt()
     modeller = [k[:-len("_tahmin")] for k in secim[0] if k.endswith("_tahmin")]
     satir = -(-len(secim) // sutun)
@@ -402,6 +406,19 @@ def ciz_gradcam(satirlar, yol):
     plt.close(fig)
 
 
+def demo_sayilari(kart, sonuclar, secili):
+    """Kart gorunumlerinde cizilen sayilar (demo.json): kesim sayisi, model basina dogru sayisi,
+    kartin tum kesimlerindeki toplam ve kesim basina model suresi (Turkce bicimli)."""
+    n = len(kart.kusurlar)
+    return {
+        "kart": kart.ad, "kesim": n, "secili": secili,
+        "modeller": {ad: {"dogru": sum(t == k.gercek for t, k in zip(s.tahminler, kart.kusurlar)),
+                          "toplam_ms": tr_sayi(s.ms_toplam, 1),
+                          "kesim_ms": tr_sayi(s.ms_toplam / max(n, 1), 1)}
+                     for ad, s in sonuclar.items()},
+    }
+
+
 def demo_ekranlari(cikti, pcb, dosya, hedef, threads=4):
     """Canli demonun uc gorunumunu demonun kendi cizim koduyla PNG olarak kaydeder."""
     import time
@@ -437,9 +454,12 @@ def demo_ekranlari(cikti, pcb, dosya, hedef, threads=4):
     yollar = []
     for ad, tuval in ekranlar.items():
         yol = Path(hedef) / ad
-        cv2.imwrite(str(yol), tuval)
+        if not cv2.imwrite(str(yol), tuval):
+            raise SystemExit(f"HATA: {yol} yazilamadi")
         yollar.append(yol)
-    return yollar
+    # baglam.sonuc onbellekli: cizilen ekranlarla ayni sureler
+    sayilar = demo_sayilari(kart, {m.name: baglam.sonuc(j) for j, m in enumerate(models)}, models[cur].name)
+    return yollar, sayilar
 
 
 def main():
@@ -483,8 +503,11 @@ def main():
         json.loads((ilk / "benchmark.json").read_text()), json.loads((ilk / "kosullar.json").read_text()),
         sinif_recall(seedler, siniflar), kume_sayilari(a.veri, siniflar), siniflar)
     (out / "veri" / "sayilar.json").write_text(json.dumps(sayilar, ensure_ascii=False, indent=1), encoding="utf-8")
-    if not a.demo_yok:
-        for yol in demo_ekranlari(ilk, a.pcb, a.demo_dosya, out / "sekiller"):
+    if not a.demo_yok:                  # demo.json yalnizca ekranlarla birlikte yazilir
+        yollar, demo_sayi = demo_ekranlari(ilk, a.pcb, a.demo_dosya, out / "sekiller")
+        (out / "veri" / "demo.json").write_text(json.dumps(demo_sayi, ensure_ascii=False, indent=1),
+                                                encoding="utf-8")
+        for yol in yollar + [out / "veri" / "demo.json"]:
             print("Yazildi:", yol)
     print("Yazildi:", out / "veri" / "sayilar.json")
 

@@ -24,8 +24,8 @@ ise modeller arasında değişen tek şey ağın kendisidir. Bunun bedeli, kusur
 
 - Altı hafif mimarinin (MobileNetV1–V4, ShuffleNetV2, EfficientFormer-L1) aynı betik, aynı ayarlar
   ve aynı veriyle eğitilip test edilmesi (@sec-yontem).
-- Accuracy, Precision, Recall, Macro-F1 ve karışıklık matrislerinin üç seed ortalaması ± standart
-  sapma olarak verilmesi ve model farklarının kesin McNemar testiyle sınanması (@sec-sonuclar).
+- Accuracy, Precision, Recall ve Macro-F1 (üç seed ortalaması ± standart sapma), seed 42 karışıklık
+  matrisleri ve model farklarının kesin McNemar testiyle sınanması (@sec-sonuclar).
 - Parametre sayısı, model boyutu, CPU çıkarım süresi ve FPS ölçümü (@tab-verim; şimdilik ön ölçüm).
 - Doğru ve hatalı sınıflanan örnekler için Grad-CAM görselleştirmeleri (@fig-gradcam, @fig-gradcam-hata).
 - Orijinal eğitim-test ayrımının görüntü düzeyinde korunması: aynı karttan kesilen kusurlar eğitim ve

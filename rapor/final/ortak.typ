@@ -1,6 +1,8 @@
 // Tum bolumlerin paylastigi veriler ve tablolar. Sayilar rapor/sekiller.py'nin urettigi
 // sayilar.json'dan gelir; elle sayi yazma.
 #let S = json("/rapor/final/veri/sayilar.json")
+// Demo ekranlarinda cizilen sayilar; yalnizca demo ekranlariyla birlikte yeniden yazilir.
+#let D = json("/rapor/final/veri/demo.json")
 #let onolcum = super[\*]
 
 #let binlik(n) = {

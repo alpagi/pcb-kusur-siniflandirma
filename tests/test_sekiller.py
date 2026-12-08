@@ -122,10 +122,11 @@ def test_model_karisiklik_gercek_veri():
     """Ek B'deki model basina matrisler: her biri 3.140 test kesimi, toplamlari Sekil'deki 215 hata."""
     from pathlib import Path
     from analiz import tahminleri_oku
-    yol = Path("cikti/tahminler.csv")
+    kok = Path(__file__).resolve().parents[1]
+    yol = kok / "cikti" / "tahminler.csv"
     if not yol.exists():
         pytest.skip("cikti/tahminler.csv yok")
-    siniflar = Path("cikti/classes.txt").read_text(encoding="utf-8").splitlines()
+    siniflar = (kok / "cikti" / "classes.txt").read_text(encoding="utf-8").splitlines()
     t = tahminleri_oku(yol)
     m = model_karisiklik(t, siniflar)
     assert len(m) == 6 and all(int(v.sum()) == 3140 for v in m.values())
@@ -141,3 +142,15 @@ def test_yanlis_tahminler_gruplar():
     assert _yanlis_tahminler(h, modeller) == ["hepsi: copper"]
     h = {"gercek": "short", "MobileNetV1_tahmin": "open", "ShuffleNetV2_tahmin": "short"}
     assert _yanlis_tahminler(h, modeller) == ["open: V1"]
+
+
+def test_demo_sayilari_bicim():
+    from types import SimpleNamespace as NS
+    from rapor.sekiller import demo_sayilari
+    kart = NS(ad="12100157", kusurlar=[NS(gercek="short"), NS(gercek="open")])
+    sonuclar = {"Hizli": NS(tahminler=["copper", "open"], ms_toplam=3.24),
+                "Yavas": NS(tahminler=["short", "open"], ms_toplam=20.0)}
+    d = demo_sayilari(kart, sonuclar, "Hizli")
+    assert d["kesim"] == 2 and d["secili"] == "Hizli" and d["kart"] == "12100157"
+    assert d["modeller"]["Hizli"] == {"dogru": 1, "toplam_ms": "3,2", "kesim_ms": "1,6"}
+    assert d["modeller"]["Yavas"] == {"dogru": 2, "toplam_ms": "20,0", "kesim_ms": "10,0"}

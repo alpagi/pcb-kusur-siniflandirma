@@ -8,12 +8,12 @@ sürümlerini fp32 ONNX biçiminde yükler ve dizüstü bilgisayarın CPU’sund
 gösterilir; ana ekran @fig-demo-ana içinde görülmektedir.
 
 #figure(image("/rapor/final/sekiller/demo_ana.png", width: 100%), caption: [Ana ekran. Solda modelin
-gördüğü kesim, ortada kesimin geldiği kart: gösterilen kusur kalın, diğer kusurlar ince gri kutuyla
-işaretlidir; kalın kutunun kırmızı olması tahminin yanlış olduğunu gösterir. Sağ üstte seçili modelin
-(ShuffleNetV2) tahmini: `copper` %92, `mousebite` %2, `short` %2; gerçek sınıf `short`. "ms", modelin bu
-kesimdeki son çalıştırmalarının medyan süresidir (yalnızca model); "toplam FPS" ön işleme ve çizimi de
-içerir. Sağ altta altı modelin karşılaştırması: "Top-1 (test)" seed 42 modellerinin eğitim sırasında
-ölçülen test doğruluğudur (tek koşu, @tab-dogruluk içindeki üç seed ortalaması değil), "ms" aynı kesimdeki
+gördüğü kesim, ortada kaynak kart (gösterilen kusur kalın, diğerleri ince gri kutulu; kırmızı kutu:
+yanlış tahmin). Sağ üstte seçili modelin
+(ShuffleNetV2) tahmini: `copper` %92, `mousebite` %2, `short` %2; gerçek sınıf `short`. "ms": son çalıştırmaların
+medyanı (yalnızca model); "toplam FPS" ön işleme ve çizimi de içerir. Sağ altta altı modelin karşılaştırması: "Top-1 (test)" seed 42 modellerinin eğitim betiğinin
+sonunda PyTorch ile bir kez ölçülen test doğruluğudur (tek koşu, @tab-dogruluk içindeki üç seed
+ortalaması değil), "ms" aynı kesimdeki
 medyan süredir (`b` tuşu). Süreler ön ölçümdür (Apple M3, pilde).]) <fig-demo-ana>
 
 Test kümesindeki kesimler sabit bir karışık sırayla, her biri varsayılan olarak 2 saniye ekranda
@@ -34,13 +34,16 @@ tartışılmaktadır. Demo geliştirme bilgisayarında denenmiştir; sunumun yap
 denenmemiştir.
 
 #figure(image("/rapor/final/sekiller/demo_sablon.png", width: 76%), caption: [`t` tuşu: kusurlu kart
-(solda) ve hatasız şablonu (sağda). Soldaki kutularda seçili modelin (ShuffleNetV2) yedi kusur için
-tahmini yazılıdır (yeşil doğru, kırmızı yanlış); şablonda aynı konumlar gri kutuludur. Alt satırdaki
-11,3 ms, modelin kartın 7 kesiminde birer kez çalışmasının toplam süresidir (kesim başına 1,6 ms;
-ön ölçüm).]) <fig-demo-sablon>
+ve hatasız şablonu. Soldaki kutularda seçili modelin (#D.secili) tahmini (yeşil doğru, kırmızı
+yanlış), şablonda aynı konumlar gri. Alttaki #D.modeller.at(D.secili).toplam_ms ms, kartın #D.kesim
+kesiminde birer çalıştırmanın toplamıdır (kesim başına #D.modeller.at(D.secili).kesim_ms ms; ön
+ölçüm: Apple M3, pilde).]) <fig-demo-sablon>
 
 #figure(image("/rapor/final/sekiller/demo_alti.png", width: 76%), caption: [`a` tuşu: aynı kartta
-altı modelin tahminleri (yeşil kutu doğru, kırmızı yanlış). Altı model de yedi kusurun altısını doğru
-sınıflar; hepsinin yanıldığı kusur, `copper` denen `short` etiketli kesimdir. Model adının altındaki
-süre, kartın 7 kesiminin toplam model çalışma süresidir (ör. ShuffleNetV2 11,3 ms, EfficientFormer-L1
-89,8 ms; ön ölçüm).]) <fig-demo-alti>
+altı modelin tahminleri (yeşil doğru, kırmızı yanlış). #{
+  let d = D.modeller.values().map(m => m.dogru)
+  if d.all(x => x == d.first()) [Her model #D.kesim kusurun #d.first() tanesini doğru sınıflar;]
+  else [Doğru sınıflanan kusur sayısı modele göre #calc.min(..d)–#calc.max(..d) arasındadır;]
+} hepsi `copper` denen `short` etiketli kesimde yanılır. Süreler kartın #D.kesim kesiminin toplamıdır
+(ör. ShuffleNetV2 #D.modeller.at("ShuffleNetV2").toplam_ms ms, EfficientFormer-L1
+#D.modeller.at("EfficientFormer-L1").toplam_ms ms; ön ölçüm: Apple M3, pilde).]) <fig-demo-alti>

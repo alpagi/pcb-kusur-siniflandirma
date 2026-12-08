@@ -11,7 +11,7 @@ ImageNet ön eğitimli modeller aynı ayarlarla ince ayarlanmış ve eğitim ü�
 tekrarlanmıştır. Resmi test kümesinin #binlik(S.kume.test.toplam) kesiminde altı modelin ortalama
 doğruluğu yaklaşık %98,5–99,1 aralığındadır. Kesin McNemar testi ve Holm düzeltmesiyle yapılan
 karşılaştırmada model farkları tutarlı biçimde anlamlı çıkmamıştır; bu nedenle modeller arasındaki
-seçimi hız ve boyut belirlemektedir. CPU üzerinde ONNX Runtime ile yapılan ön ölçümde
+seçimi hız ve boyut belirlemektedir. CPU üzerinde ONNX Runtime ile yapılan ön ölçümde (Apple M3, pilde)
 #(S.ozet.en_hizli) en hızlı modeldir ve en yüksek ortalama doğruluğu veren #(S.ozet.en_dogru) ile
 istatistiksel olarak ayırt edilemeyen bir doğruluğa yaklaşık #S.ozet.param_kat kat daha az
 parametreyle ve yaklaşık #S.ozet.hiz_kat kat daha kısa sürede ulaşmaktadır. Ayrıca bir test
