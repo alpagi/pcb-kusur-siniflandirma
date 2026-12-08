@@ -1,0 +1,58 @@
+// Tum bolumlerin paylastigi veriler ve tablolar. Sayilar rapor/sekiller.py'nin urettigi
+// sayilar.json'dan gelir; elle sayi yazma.
+#let S = json("/rapor/final/veri/sayilar.json")
+#let onolcum = super[\*]
+
+#let _baslik(..h) = table.header(..h.pos().map(x => text(weight: "bold", x)))
+#let _ayar = (stroke: none, inset: (x: 5pt, y: 3.5pt))
+
+#let dogruluk-tablosu() = table(
+  .._ayar, columns: 5, align: (left, center, center, center, center),
+  table.hline(),
+  _baslik([Model], [Accuracy (%)], [Precision (%)], [Recall (%)], [Macro-F1 (%)]),
+  table.hline(stroke: 0.5pt),
+  ..S.ana.map(r => (r.model, r.acc, r.precision, r.recall, r.f1)).flatten(),
+  table.hline(),
+)
+
+#let verim-tablosu() = table(
+  .._ayar, columns: 5, align: (left, center, center, center, center),
+  table.hline(),
+  _baslik([Model], [Parametre (M)], [Boyut (MB)], [Süre (ms)#onolcum], [FPS#onolcum]),
+  table.hline(stroke: 0.5pt),
+  ..S.ana.map(r => (r.model, r.params, r.boyut, r.ms, r.fps)).flatten(),
+  table.hline(),
+)
+
+#let haric-tablosu() = {
+  let orij = S.ana.map(r => (r.model, r.acc))
+  table(
+    .._ayar, columns: 3, align: (left, center, center),
+    table.hline(),
+    _baslik([Model], [Acc, orijinal test (%)], [Acc, 44000020 hariç (%)]),
+    table.hline(stroke: 0.5pt),
+    ..S.haric.enumerate().map(((i, r)) => (r.model, orij.at(i).at(1), r.acc)).flatten(),
+    table.hline(),
+  )
+}
+
+#let recall-tablosu() = table(
+  .._ayar, columns: 1 + S.siniflar.len(), align: (left,) + (center,) * S.siniflar.len(),
+  table.hline(),
+  _baslik([Model], ..S.siniflar.map(s => [#s])),
+  table.hline(stroke: 0.5pt),
+  ..S.recall_sinif.pairs().map(((m, d)) => (m,) + S.siniflar.map(s => d.at(s))).flatten(),
+  table.hline(),
+)
+
+#let kume-tablosu() = table(
+  .._ayar, columns: 3 + S.siniflar.len(), align: (left,) + (center,) * (2 + S.siniflar.len()),
+  table.hline(),
+  _baslik([Küme], [Görüntü], [Kusur], ..S.siniflar.map(s => [#s])),
+  table.hline(stroke: 0.5pt),
+  ..("train", "val", "test").map(k => {
+    let d = S.kume.at(k)
+    (k, str(d.goruntu), str(d.toplam)) + S.siniflar.map(s => str(d.at(s)))
+  }).flatten(),
+  table.hline(),
+)
