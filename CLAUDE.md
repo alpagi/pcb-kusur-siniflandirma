@@ -58,6 +58,8 @@ laptopta canlı gösterilecek.
 - Eğitilmiş modeller GitHub Release'te: `v1-temel` → `cikti_v1_seed42.zip` (proje klasörüne
   açınca `cikti/` oluşur); `v2-bilimsel` → `cikti_seeds_43_44.zip` (`cikti_s43/`, `cikti_s44/`).
 - `v2-bilimsel` etiketi (16.11.2026): alt proje 1 `main`'e birleştirildi.
+- `v3-kart-literatur` etiketi: tam kart modu + literatür raporu. `v4-final-on-rapor` etiketi
+  (08.12.2026): final ön rapor (`rapor/`) `main`'e birleştirildi.
 - Temel sürüme dönmek: `git switch main` (ya da `git checkout v1-temel`).
 
 ## Ek özellikler (sıra kullanıcıyla kararlaştırıldı)
