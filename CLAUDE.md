@@ -38,11 +38,14 @@ laptopta canlı gösterilecek.
 | `istatistik.py` | Metrikler, ortalama ± sapma, kesin McNemar, Holm | Her yerde | Testli |
 | `analiz.py` | 3 seed ana tablo, McNemar, hata galerisi, `--haric` duyarlılık tablosu → `analiz/` | Mac | Çalıştırıldı |
 | `kaggle/pcb_egitim.ipynb`, `kaggle/pcb_seedler.ipynb` | Kaggle not defterleri (tam eğitim / yalnızca seed 43-44) | Kaggle | Kullanıldı |
-| `tests/` | pytest testleri (31; PyTorch yoksa 1'i atlanır) | `.venv/bin/python -m pytest -q` | Hepsi geçiyor |
+| `tests/` | pytest testleri (48; PyTorch yoksa 1'i atlanır) | `.venv/bin/python -m pytest -q` | Hepsi geçiyor |
 | `requirements.txt`, `requirements-torch.txt` | Doğrulanmış paket sürümleri (hafif / PyTorch'lu) | Her yerde | |
 | `docs/KURULUM_WINDOWS.md` | Diğer PC (Windows) kurulum, demo, kesin hız ölçümü rehberi | Windows | Yazıldı; Windows'ta henüz denenmedi |
 | `demo.py` | Canlı gösterim (tek pencere 1280×720): kesim + kaynak kart (kusur kutulu) + tahmin + 6 model karşılaştırması; `t` şablon, `a` 6 model | Demo laptopu (onnxruntime + OpenCV + Pillow) | Testli, headless çalıştı (24.11.2026); pencereli deneme ve Windows denemesi bekleniyor. Yedek video yok |
 | `kart.py` | Kart görünümü: test kartları, kesimler (prepare ile birebir), sonuçlar, küçük kart / şablon / 6 model çizimi | Demo laptopu | Testli (kesimler `veri/test` ile piksel piksel aynı) |
+| `rapor/sekiller.py` | Final raporun sayıları (`rapor/final/veri/sayilar.json`, Türkçe biçim) ve şekilleri (`rapor/final/sekiller/`); Grad-CAM'i seed 42 `.pt` modelleriyle yeniden çizer, demo ekranlarını ve `demo.json`'u üretir | Mac (PyTorch + `cikti/*.pt`; yoksa `--gradcam-yok`) | Testli. Her çalıştırmada demo PNG'leri yeni sürelerle değişir; istenmiyorsa `--demo-yok` |
+| `rapor/kontrol.py` | PDF metninde ana tablo ve 44000020 hariç tablo değerlerini (18 değer) arar | Her yerde (pypdf) | Testli |
+| `rapor/final/` | Final ön rapor: Typst kaynağı (`main.typ`, `ortak.typ`, `bolumler/`, `kaynaklar.bib`), şekiller, `PCB_final_on_rapor.pdf` | `typst` (brew) | Yazıldı (08.12.2026), 26 sayfa |
 
 ## Sürüm kontrolü (GitHub, gizli repo)
 
@@ -55,6 +58,8 @@ laptopta canlı gösterilecek.
 - Eğitilmiş modeller GitHub Release'te: `v1-temel` → `cikti_v1_seed42.zip` (proje klasörüne
   açınca `cikti/` oluşur); `v2-bilimsel` → `cikti_seeds_43_44.zip` (`cikti_s43/`, `cikti_s44/`).
 - `v2-bilimsel` etiketi (16.11.2026): alt proje 1 `main`'e birleştirildi.
+- `v3-kart-literatur` etiketi: tam kart modu + literatür raporu. `v4-final-on-rapor` etiketi
+  (08.12.2026): final ön rapor (`rapor/`) `main`'e birleştirildi.
 - Temel sürüme dönmek: `git switch main` (ya da `git checkout v1-temel`).
 
 ## Ek özellikler (sıra kullanıcıyla kararlaştırıldı)
@@ -96,7 +101,7 @@ Percentile + yalnızca Conv/MatMul/Gemm ile −0,57; MobileNetV2 her ayarda ~−
   tutulunca hiçbir seed'de hiçbir çift anlamlı değil. **Sonuç: doğruluk farkları tutarlı
   biçimde anlamlı değil; karşılaştırmayı hız ve boyut belirler.**
 - Seed'e göre sıralama değişiyor (seed 42'de EffF birinci, 43'te ShuffleV2). Sapmalar 0,07–0,15.
-- Hata galerisi: seed 42'de 94 görüntüde en az bir model yanıldı, 9'unda altısı da yanıldı.
+- Hata galerisi: seed 42'de 94 test kesiminde (73 kart görüntüsünden) en az bir model yanıldı, 9'unda altısı da yanıldı.
 - ms/FPS sütunu `cikti/benchmark.json`'daki pilde ön ölçümden; kesin hız ölçümünden sonra
   `analiz.py` yeniden çalıştırılmalı.
 - Seed 43/44 modelleri (`cikti_s43/`, `cikti_s44/`, yalnızca ONNX) `v2-bilimsel` Release'inde.
@@ -139,6 +144,12 @@ python gradcam.py --data veri --dir cikti --per-class 2
 pip install onnxruntime opencv-python numpy
 python benchmark.py --dir cikti
 python demo.py --source veri/test
+
+# 5) Final rapor (kesin hız ölçümünden sonra da aynı sıra)
+.venv/bin/python analiz.py --dir cikti cikti_s43 cikti_s44 --data veri --haric 44000020
+.venv/bin/python -m rapor.sekiller          # PyTorch + cikti/*.pt gerekir; --demo-yok, --gradcam-yok
+typst compile --root . rapor/final/main.typ rapor/final/PCB_final_on_rapor.pdf
+.venv/bin/python -m rapor.kontrol rapor/final/PCB_final_on_rapor.pdf
 ```
 
 Demo tuşları: `1-6` model, `n`/boşluk sonraki görüntü, `b` tüm modelleri ölç, `q` çıkış.
@@ -239,7 +250,20 @@ Kutular DeepPCB etiketlerinden gelir; model yalnızca sınıflandırır. `440000
   bulunamadı; en yakını hakemsiz bir GitHub projesi (MobileNetV2 %98,83). Rapora geçmeden önce:
   ShuffleNetV2/MobileNetV4/EfficientFormer yayın yerleri doğrulanmalı; † ‡ § işaretli sayılar
   dikkatle kullanılmalı; gecikmeler kesin ölçümle güncellenmeli.
-- [ ] Rapor ve sunum (sonuç tablosu, karışıklık matrisleri, Grad-CAM, yorumlar)
+- [x] Final ön rapor hazır (`rapor/final/PCB_final_on_rapor.pdf`, 08.12.2026); hocanın dönüşü bekleniyor.
+  Kesin hız ölçümünden sonra "Çalıştırma sırası" 5. adım yeniden çalıştırılmalı (tablolar, Şekil 4 ve demo
+  altyazılarındaki sayılar `sayilar.json`/`demo.json`'dan gelir). Elle güncellenmesi gerekenler:
+  - Ölçüm koşulu metni: `rapor/final/ortak.typ` `hiz-notu` ("ön ölçüm: Apple M3, pilde") ve onunla aynı
+    `rapor/sekiller.py` `HIZ_NOTU` (Şekil 4 ekseni); bütün altyazılar ve Özet/Sonuç cümleleri bunları kullanır.
+  - §3.6 (`03_yontem.typ`, Hız ölçüm protokolü): "ön ölçüm" paragrafı (dizüstü, pil, başka uygulamalar açık,
+    iki koşu arası %4–12 fark, "kesin ölçüm ... yapılacaktır").
+  - §4.4 (`04_sonuclar.typ`, Hız ve boyut): "MobileNetV4-Conv-S, MobileNetV2'den ... daha kısa sürede",
+    "MobileNetV1 ise MobileNetV3-Large'dan ... daha yavaş" ve "V1, V2, V3-L, V4-S'nin her biri
+    ShuffleNetV2'den hem daha yavaş hem de daha az doğrudur" cümleleri.
+  - §5.1–5.2 (`05_tartisma.typ`): ShuffleNetV2/MobileNetV4-Conv-S önerisi, "V4-S < V2 < V1" sırası,
+    MobileNetV1–V3-L ve V3-L–V2 yorumları; "Apple M3 de bir ARM işlemci" cümlesi demo bilgisayarı x86 ise yanlış olur.
+  - "ön ölçüm" / "şimdilik ön ölçüm" ifadeleri (Giriş, §4.4, §5.5, §7) ve tablo yıldızı (`onolcum`).
+- [ ] Sunum
 
 ## Tahmini süre
 

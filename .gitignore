@@ -9,6 +9,7 @@ __pycache__/
 # veri/ prepare_deeppcb.py ile birebir yeniden uretilir (seed 0).
 DeepPCB/
 veri/
+!rapor/final/veri/
 kaggle/*.zip
 
 # Egitilmis modeller git'e konmaz; GitHub Release'te saklanir (cikti_*.zip).
