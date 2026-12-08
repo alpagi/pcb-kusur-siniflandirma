@@ -40,6 +40,7 @@ def test_on_isle_sekil_ve_deger():
 
 
 def test_on_isle_train_ile_ayni():
+    pytest.importorskip("torch", reason="PyTorch kurulu degil (requirements-torch.txt)")
     from train import test_transform
     img = Image.fromarray(np.random.default_rng(0).integers(0, 256, (224, 224, 3), dtype=np.uint8))
     assert np.allclose(on_isle(img), test_transform()(img).unsqueeze(0).numpy(), atol=1e-6)

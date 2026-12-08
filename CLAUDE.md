@@ -38,8 +38,11 @@ laptopta canlı gösterilecek.
 | `istatistik.py` | Metrikler, ortalama ± sapma, kesin McNemar, Holm | Her yerde | Testli |
 | `analiz.py` | 3 seed ana tablo, McNemar, hata galerisi, `--haric` duyarlılık tablosu → `analiz/` | Mac | Çalıştırıldı |
 | `kaggle/pcb_egitim.ipynb`, `kaggle/pcb_seedler.ipynb` | Kaggle not defterleri (tam eğitim / yalnızca seed 43-44) | Kaggle | Kullanıldı |
-| `tests/` | pytest testleri (22) | `.venv/bin/python -m pytest -q` | Hepsi geçiyor |
-| `demo.py` | Canlı gösterim: model değiştirme, tahmin, ms, FPS | Demo laptopu (onnxruntime + OpenCV) | Gerçek modellerle pencereli çalıştı (16.11.2026). Yedek video yok, yalnızca canlı demo |
+| `tests/` | pytest testleri (31; PyTorch yoksa 1'i atlanır) | `.venv/bin/python -m pytest -q` | Hepsi geçiyor |
+| `requirements.txt`, `requirements-torch.txt` | Doğrulanmış paket sürümleri (hafif / PyTorch'lu) | Her yerde | |
+| `docs/KURULUM_WINDOWS.md` | Diğer PC (Windows) kurulum, demo, kesin hız ölçümü rehberi | Windows | Yazıldı; Windows'ta henüz denenmedi |
+| `demo.py` | Canlı gösterim (tek pencere 1280×720): kesim + kaynak kart (kusur kutulu) + tahmin + 6 model karşılaştırması; `t` şablon, `a` 6 model | Demo laptopu (onnxruntime + OpenCV + Pillow) | Testli, headless çalıştı (24.11.2026); pencereli deneme ve Windows denemesi bekleniyor. Yedek video yok |
+| `kart.py` | Kart görünümü: test kartları, kesimler (prepare ile birebir), sonuçlar, küçük kart / şablon / 6 model çizimi | Demo laptopu | Testli (kesimler `veri/test` ile piksel piksel aynı) |
 
 ## Sürüm kontrolü (GitHub, gizli repo)
 
@@ -50,7 +53,8 @@ laptopta canlı gösterilecek.
 - Repoya girmeyenler: `veri/`, `DeepPCB/`, `.venv/`, zip'ler, `.pt`/`.onnx` (bkz. `.gitignore`).
   Veri `prepare_deeppcb.py` ile birebir yeniden üretilir.
 - Eğitilmiş modeller GitHub Release'te: `v1-temel` → `cikti_v1_seed42.zip` (proje klasörüne
-  açınca `cikti/` oluşur).
+  açınca `cikti/` oluşur); `v2-bilimsel` → `cikti_seeds_43_44.zip` (`cikti_s43/`, `cikti_s44/`).
+- `v2-bilimsel` etiketi (16.11.2026): alt proje 1 `main`'e birleştirildi.
 - Temel sürüme dönmek: `git switch main` (ya da `git checkout v1-temel`).
 
 ## Ek özellikler (sıra kullanıcıyla kararlaştırıldı)
@@ -62,6 +66,13 @@ laptopta canlı gösterilecek.
 4. Demoda tam kart modu (kutular DeepPCB etiketlerinden gelir; model tespit değil sınıflandırma yapar)
 
 Ana tablo kararı: 3 seed ortalaması ± sapma. Demo, hız ve Grad-CAM seed 42 modelleriyle.
+
+**Öncelik kararları (24.11.2026):** Teslim 2 haftadan fazla. Ağır işler (INT8 nicemleme,
+sağlamlık testi) **başka bir PC'de** yapılacak; bu Mac'te hafif işler. **Canlı demo diğer PC'de**
+yapılacak, bu yüzden kesin hız ölçümü de orada (demo cihazında) yapılmalı. Sıra: önce tam kart
+modu (bu Mac), sonra literatür, rapor/sunum; diğer PC için kurulum rehberi hazırlanacak.
+INT8 için val denemesi yarım kaldı (seed 42 val: ShuffleV2 kayıpsız; EffF en iyi
+Percentile + yalnızca Conv/MatMul/Gemm ile −0,57; MobileNetV2 her ayarda ~−5 puan, çözülmedi).
 
 ### Alt proje 1 sonuçları (3 seed: 42, 43, 44; fp32 ONNX, Mac CPU)
 
@@ -88,7 +99,7 @@ Ana tablo kararı: 3 seed ortalaması ± sapma. Demo, hız ve Grad-CAM seed 42 m
 - Hata galerisi: seed 42'de 94 görüntüde en az bir model yanıldı, 9'unda altısı da yanıldı.
 - ms/FPS sütunu `cikti/benchmark.json`'daki pilde ön ölçümden; kesin hız ölçümünden sonra
   `analiz.py` yeniden çalıştırılmalı.
-- Seed 43/44 modelleri (`cikti_s43/`, `cikti_s44/`, yalnızca ONNX) Release'te saklanacak.
+- Seed 43/44 modelleri (`cikti_s43/`, `cikti_s44/`, yalnızca ONNX) `v2-bilimsel` Release'inde.
 
 ## Yerel ortam (bu Mac: Apple M3, 8 çekirdek)
 
@@ -131,6 +142,11 @@ python demo.py --source veri/test
 ```
 
 Demo tuşları: `1-6` model, `n`/boşluk sonraki görüntü, `b` tüm modelleri ölç, `q` çıkış.
+Ana ekran tek pencere: solda kesim, ortada kusurun geldiği kart (kusur kutulu; `DeepPCB/PCBData`
+gerekir, `--pcb`), sağda tahmin ve 6 model karşılaştırması. `p` önceki görüntü, `t` kartı şablonla
+yan yana, `a` aynı kartta 6 model (ikisi de aç/kapa, aynı pencerede; açıkken otomatik ilerleme durur).
+Kullanıcı ayrı ekran/mod istemedi (24.11.2026): her şey aynı pencerede, boyut sabit.
+Kutular DeepPCB etiketlerinden gelir; model yalnızca sınıflandırır. `44000020` varsayılan hariç.
 `--save kayit.mp4` ekranı kaydeder (sunum günü yedek).
 
 ## Veri hazırlama: bilinen sonuçlar
@@ -216,7 +232,13 @@ Demo tuşları: `1-6` model, `n`/boşluk sonraki görüntü, `b` tüm modelleri 
   3 koşu yapılıp medyanı alınacak.
 - [x] Canlı demonun denenmesi (16.11.2026, çalıştı). Yedek video kaydedilmeyecek; sunumda
   yalnızca canlı demo gösterilecek (ekip kararı).
-- [ ] Literatür taraması ve karşılaştırma tablosu
+- [x] Literatür taraması ve karşılaştırma tablosu (08.12.2026):
+  `reports/DeepPCB literatür karşılaştırması.md` (Türkçe, 5 tablo, 50 kaynak), kaynaklı ham notlar
+  `research_notes/DeepPCB literatür karşılaştırması/`. Özet: DeepPCB literatürü çoğunlukla tespit
+  (mAP@0.5 %96–99,3); resmi görüntü düzeyi ayrımla kesim sınıflandırması yapan hakemli yayın
+  bulunamadı; en yakını hakemsiz bir GitHub projesi (MobileNetV2 %98,83). Rapora geçmeden önce:
+  ShuffleNetV2/MobileNetV4/EfficientFormer yayın yerleri doğrulanmalı; † ‡ § işaretli sayılar
+  dikkatle kullanılmalı; gecikmeler kesin ölçümle güncellenmeli.
 - [ ] Rapor ve sunum (sonuç tablosu, karışıklık matrisleri, Grad-CAM, yorumlar)
 
 ## Tahmini süre

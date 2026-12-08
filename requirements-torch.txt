@@ -1,0 +1,7 @@
+# Yalnizca gradcam.py ve train.py icin (PyTorch). Egitim Kaggle'da yapilir;
+# yerelde gradcam icin CPU surumu yeterlidir.
+-r requirements.txt
+torch==2.15.0
+torchvision==0.29.2
+timm==1.0.31
+onnxscript==0.7.2

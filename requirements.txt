@@ -1,0 +1,10 @@
+# Demo, degerlendirme, analiz, INT8 nicemleme ve testler (GPU gerekmez)
+# Surumler bu projede calistigi dogrulanan surumlerdir (macOS, 24.11.2026).
+onnxruntime==1.32.0
+onnx==1.23.2
+numpy==2.5.5
+pillow==13.0.0
+scikit-learn==1.9.1
+matplotlib==3.11.2
+pytest==9.2.0
+opencv-python==5.0.0.93
