@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from analiz import tahminleri_oku
+from analiz import hatalar, tahminleri_oku
 
 DEMO_DOSYA = "veri/test/short/12100157_01.png"  # alti model de 'copper' diyor (olasi etiket hatasi)
 HARIC = ("44000020",)
@@ -37,14 +37,21 @@ def csv_oku(yol):
         return list(csv.DictReader(f))
 
 
-def toplam_karisiklik(t, siniflar):
-    """Tum modellerin tahminlerinin toplandigi karisiklik matrisi (satir: gercek, sutun: tahmin)."""
+def model_karisiklik(t, siniflar):
+    """{model: karisiklik matrisi} (satir: gercek, sutun: tahmin), tahminler.csv sirasiyla."""
     idx = {s: i for i, s in enumerate(siniflar)}
-    m = np.zeros((len(siniflar), len(siniflar)), dtype=int)
-    for tahmin in t.modeller.values():
+    sonuc = {}
+    for model, tahmin in t.modeller.items():
+        m = np.zeros((len(siniflar), len(siniflar)), dtype=int)
         for g, p in zip(t.gercek, tahmin):
             m[idx[g], idx[p]] += 1
-    return m
+        sonuc[model] = m
+    return sonuc
+
+
+def toplam_karisiklik(t, siniflar):
+    """Tum modellerin tahminlerinin toplandigi karisiklik matrisi (satir: gercek, sutun: tahmin)."""
+    return sum(model_karisiklik(t, siniflar).values())
 
 
 def sinif_recall(seedler, siniflar):
@@ -156,6 +163,84 @@ def ciz_karisiklik(m, siniflar, yol):
     fig.colorbar(im, ax=ax, label="Hata sayısı (seed 42, 6 modelin toplamı)")
     fig.tight_layout()
     fig.savefig(yol, dpi=200)
+    plt.close(fig)
+
+
+def ciz_model_karisiklik(matrisler, siniflar, yol, sutun=3):
+    """Model basina karisiklik matrisleri tek sekilde (2x3); renk olcegi ortak, kosegen gri."""
+    plt = _plt()
+    from matplotlib.patches import Rectangle
+    hatalar = {m: v.astype(float) for m, v in matrisler.items()}
+    for h in hatalar.values():
+        np.fill_diagonal(h, np.nan)
+    ust = max(np.nanmax(h) for h in hatalar.values())
+    satir = -(-len(matrisler) // sutun)
+    fig, axs = plt.subplots(satir, sutun, figsize=(6.4, 2.0 * satir + 0.3), squeeze=False,
+                            layout="constrained")
+    n = len(siniflar)
+    for k, (ax, (model, m)) in enumerate(zip(axs.ravel(), matrisler.items())):
+        h = hatalar[model]
+        im = ax.imshow(h, cmap="Reds", vmin=0, vmax=ust)
+        for i in range(n):
+            ax.add_patch(Rectangle((i - 0.5, i - 0.5), 1, 1, color="#d9d9d9"))
+            for j in range(n):
+                ax.text(j, i, binlik(m[i, j]), ha="center", va="center", fontsize=5.5,
+                        color="black" if i == j or h[i, j] < ust * 0.6 else "white")
+        ax.set_title(f"{model} ({int(np.nansum(h))} hata)", fontsize=7)
+        ax.set_xticks(range(n), siniflar if k // sutun == satir - 1 else [""] * n, rotation=40,
+                      ha="right", fontsize=6)
+        ax.set_yticks(range(n), siniflar if k % sutun == 0 else [""] * n, fontsize=6)
+        ax.tick_params(length=2, pad=1.5)
+        if k // sutun == satir - 1:
+            ax.set_xlabel("Tahmin", fontsize=6.5)
+        if k % sutun == 0:
+            ax.set_ylabel("Gerçek", fontsize=6.5)
+    for ax in axs.ravel()[len(matrisler):]:
+        ax.axis("off")
+    cb = fig.colorbar(im, ax=axs, fraction=0.025, pad=0.02)
+    cb.set_label("Hata sayısı (seed 42)", fontsize=6.5)
+    cb.ax.tick_params(labelsize=6)
+    fig.savefig(yol, dpi=250)
+    plt.close(fig)
+
+
+def galeri_secimi(t, n=24):
+    """analiz.hata_galerisi ile ayni secim: en cok modelin yanildigi n kesim (analiz.hatalar sirasi)."""
+    return hatalar(t)[:n]
+
+
+def _yanlis_tahminler(h, modeller):
+    """'copper: V1, V2' bicimli satirlar; tum modeller ayni yanlis sinifi dediyse 'hepsi: copper'."""
+    grup = {}
+    for m in modeller:
+        p = h[m + "_tahmin"]
+        if p != h["gercek"]:
+            grup.setdefault(p, []).append(KISA.get(m, m))
+    if len(grup) == 1 and len(next(iter(grup.values()))) == len(modeller):
+        return [f"hepsi: {next(iter(grup))}"]
+    return [f"{p}: {', '.join(ms)}" for p, ms in grup.items()]
+
+
+def ciz_hata_galerisi(secim, veri, yol, sutun=6):
+    """Turkce hata galerisi: kesim, kesim adi, gercek sinif (yanilan/model sayisi), yanlis tahminler."""
+    import textwrap
+
+    from PIL import Image
+    plt = _plt()
+    modeller = [k[:-len("_tahmin")] for k in secim[0] if k.endswith("_tahmin")]
+    satir = -(-len(secim) // sutun)
+    fig, axs = plt.subplots(satir, sutun, figsize=(6.4, 1.85 * satir), squeeze=False)
+    for ax in axs.ravel():
+        ax.axis("off")
+    for ax, h in zip(axs.ravel(), secim):
+        ax.imshow(Image.open(Path(veri) / h["dosya"]).convert("RGB"))
+        ax.set_title(f"{Path(h['dosya']).stem}\ngerçek: {h['gercek']} ({h['yanilan_sayisi']}/{len(modeller)})",
+                     fontsize=6, linespacing=1.15, pad=2)
+        metin = "\n".join(textwrap.fill(s, 24) for s in _yanlis_tahminler(h, modeller))
+        ax.text(0.5, -0.03, metin, transform=ax.transAxes, ha="center", va="top", fontsize=5.8,
+                color="#c0141c", linespacing=1.1)
+    fig.tight_layout(pad=0.2, w_pad=0.9, h_pad=1.6)
+    fig.savefig(yol, dpi=250)
     plt.close(fig)
 
 
@@ -376,6 +461,9 @@ def main():
     seedler = [tahminleri_oku(Path(d) / "tahminler.csv") for d in a.dirs]
 
     ciz_karisiklik(toplam_karisiklik(seedler[0], siniflar), siniflar, out / "sekiller" / "karisiklik_toplam.png")
+    ciz_model_karisiklik(model_karisiklik(seedler[0], siniflar), siniflar,
+                         out / "sekiller" / "karisiklik_modeller.png")
+    ciz_hata_galerisi(galeri_secimi(seedler[0]), a.veri, out / "sekiller" / "hata_galerisi.png")
     ciz_ornekler(ornek_sec(Path(a.veri) / "test", siniflar), out / "sekiller" / "ornek_kesimler.png")
     ana = csv_oku("analiz/ana_tablo.csv")
     ciz_dogruluk_gecikme(ana, out / "sekiller" / "dogruluk_gecikme.png")

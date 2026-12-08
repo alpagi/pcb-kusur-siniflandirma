@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 
 from analiz import Tahminler
-from rapor.sekiller import (anlamli_ciftler, kume_sayilari, ort_std, sayilar_uret, sinif_recall,
-                            toplam_karisiklik, tr_sayi)
+from rapor.sekiller import (anlamli_ciftler, kume_sayilari, model_karisiklik, ort_std, sayilar_uret,
+                            sinif_recall, toplam_karisiklik, tr_sayi)
 
 SINIF = ["a", "b"]
 
@@ -108,3 +108,36 @@ def test_gradcam_ornekleri_sabit(tmp_path):
     s1 = gradcam_ornekleri(tmp_path, SINIF, per_class=2)
     assert s1 == gradcam_ornekleri(tmp_path, SINIF, per_class=2)
     assert [c for _, c in s1] == ["a", "a", "b", "b"]
+
+
+def test_model_karisiklik_toplamla_tutarli():
+    t = Tahminler(["1", "2", "3"], ["a", "b", "b"], {"M1": ["a", "b", "a"], "M2": ["b", "b", "b"]})
+    m = model_karisiklik(t, SINIF)
+    assert list(m) == ["M1", "M2"]
+    assert m["M1"].tolist() == [[1, 0], [1, 1]] and m["M2"].tolist() == [[0, 1], [0, 2]]
+    assert (sum(m.values()) == toplam_karisiklik(t, SINIF)).all()
+
+
+def test_model_karisiklik_gercek_veri():
+    """Ek B'deki model basina matrisler: her biri 3.140 test kesimi, toplamlari Sekil'deki 215 hata."""
+    from pathlib import Path
+    from analiz import tahminleri_oku
+    yol = Path("cikti/tahminler.csv")
+    if not yol.exists():
+        pytest.skip("cikti/tahminler.csv yok")
+    siniflar = Path("cikti/classes.txt").read_text(encoding="utf-8").splitlines()
+    t = tahminleri_oku(yol)
+    m = model_karisiklik(t, siniflar)
+    assert len(m) == 6 and all(int(v.sum()) == 3140 for v in m.values())
+    toplam = toplam_karisiklik(t, siniflar)
+    assert (sum(m.values()) == toplam).all()
+    assert int(toplam.sum() - np.trace(toplam)) == 215
+
+
+def test_yanlis_tahminler_gruplar():
+    from rapor.sekiller import _yanlis_tahminler
+    modeller = ["MobileNetV1", "ShuffleNetV2"]
+    h = {"gercek": "short", "MobileNetV1_tahmin": "copper", "ShuffleNetV2_tahmin": "copper"}
+    assert _yanlis_tahminler(h, modeller) == ["hepsi: copper"]
+    h = {"gercek": "short", "MobileNetV1_tahmin": "open", "ShuffleNetV2_tahmin": "short"}
+    assert _yanlis_tahminler(h, modeller) == ["open: V1"]

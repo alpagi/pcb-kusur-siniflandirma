@@ -66,7 +66,7 @@ yaklaşık %12’sini (369 kesim) oluşturur, ama en az bir modelin yanıldığ�
 çizim yapılmış bir görüntü ve neredeyse boş bir kenar kesimi), DeepPCB’de kalan yaklaşık %1’lik
 hatanın bir bölümünün mimari farklarından değil, veri ve etiket sorunlarından gelebileceğini
 düşündürmektedir. Olası etiket hatasını bağımsız bir kaynakla doğrulamadığımız için yalnızca olasılık
-olarak sunuyoruz. Bütün hatalı kesimler Ek A’daki hata galerisinde gösterilmektedir.
+olarak sunuyoruz. En çok modelin yanıldığı 24 kesim @ek-galeri’daki hata galerisinde gösterilmektedir.
 
 == Veri kalitesi: 44000020 görüntüsü
 
@@ -75,7 +75,7 @@ DeepPCB test görüntüsü `group44000/44000/44000020_test.jpg` üzerine yeşil 
 dosyasının hepsini renk taramasıyla denetledik ve bu durum yalnızca bu görüntüde bulunmaktadır. Bu
 görüntüden 9 test kesimi çıkar ve seed 42 modelleri bu kesimlerde toplam 54 tahminin 30’unda
 yanılmıştır; MobileNetV3-Large 9 kesimin 9’unda da hata yapmıştır. Bu kesimlerden biri
-@fig-gradcam-hata içinde, tamamı Ek A’da görülebilir.
+@fig-gradcam-hata içinde, dördü @ek-galeri’daki galeride görülebilir.
 
 Ana tablolar orijinal test kümesiyle verilmiştir; bu görüntünün hariç tutulduğu duyarlılık analizi
 @tab-haric içindedir. Hariç tutulunca bütün modellerin doğruluğu artar ve en çok MobileNetV3-Large

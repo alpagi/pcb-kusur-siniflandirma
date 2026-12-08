@@ -1,5 +1,21 @@
 #import "../ortak.typ": *
 
-= Sonuç
+= Sonuç <sec-sonuc>
 
-Bu bölüm henüz yazılmadı.
+Altı hafif mimariyi DeepPCB kusur kesimlerinin sınıflandırılmasında aynı eğitim ve test koşullarında
+karşılaştırdık. Resmi test kümesinde altı modelin ortalama doğruluğu yaklaşık %98,5–99,1 aralığındadır
+(@tab-dogruluk) ve seed’ler arası sapmalar modeller arasındaki farklarla aynı büyüklüktedir.
+
+Kesin McNemar testi ve Holm düzeltmesiyle yapılan karşılaştırmada doğruluk farkları tutarlı biçimde
+anlamlı çıkmamıştır (@sec-anlamlilik). Bu nedenle bu görevde model seçimini doğruluk değil, hız ve
+boyut belirlemektedir. Ön ölçüme göre #(S.ozet.en_hizli) en hızlı ve en küçük modeldir ve en yüksek
+ortalama doğruluğu veren #(S.ozet.en_dogru) ile ayırt edilemeyen bir doğruluğa yaklaşık
+#S.ozet.hiz_kat kat daha kısa sürede ulaşmaktadır. Bu yargı kesin hız ölçümünden sonra yeniden
+değerlendirilecektir.
+
+Sonuçlarımız DeepPCB literatüründeki sayılarla aynı bantta görünmektedir; ancak literatürün büyük
+bölümü tespit yapıp mAP bildirdiği için bu sayılar birebir karşılaştırılamaz (@tab-lit-karsilastirma).
+Kalan yaklaşık %1’lik hatanın bir bölümü mimari farklarından çok veri ve etiket sorunlarından
+gelebilir: bir test görüntüsünün üzerine kutu ve sınıf adları çizilmiştir ve bazı kesimlerde etiket
+hatası olasılığı vardır. Bu görüntü hariç tutulduğunda bütün modellerin doğruluğu artar
+(@tab-haric)#if S.mcnemar_haric.values().map(c => c.len()).sum(default: 0) == 0 [ ve hiçbir seed’de hiçbir model çifti anlamlı biçimde ayrışmaz].

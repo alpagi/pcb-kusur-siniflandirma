@@ -33,6 +33,7 @@
 #counter(page).update(1)
 
 #include "bolumler/00_ozet.typ"
+#pagebreak()
 #outline(title: "İçindekiler", indent: auto)
 #pagebreak()
 
