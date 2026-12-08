@@ -225,5 +225,17 @@
   "batch": 64,
   "lr": 0.001,
   "seed": 42
+ },
+ "egitim": {
+  "epoch": 15,
+  "kayip_taban": "0,42",
+  "son_kayip_min": "0,43",
+  "son_kayip_max": "0,44",
+  "ilk_val_min": "61,7",
+  "ilk_val_max": "90,1",
+  "son_val_min": "98,68",
+  "son_val_max": "99,53",
+  "en_iyi_min": 7,
+  "en_iyi_max": 14
  }
 }

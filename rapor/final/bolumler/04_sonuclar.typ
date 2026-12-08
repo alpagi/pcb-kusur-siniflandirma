@@ -42,11 +42,29 @@
 
 = Sonuçlar <sec-sonuclar>
 
-Bu bölümde altı modelin test kümesindeki sınıflandırma başarımı, sınıf bazında hataları, aralarındaki
+Bu bölümde altı modelin eğitim süreci, test kümesindeki sınıflandırma başarımı, sınıf bazında hataları, aralarındaki
 farkların istatistiksel anlamlılığı, hız ve boyut ölçümleri ve Grad-CAM görselleri verilmektedir. Bütün
 başarım değerleri orijinal test kümesinin #binlik(S.kume.test.toplam) kesimi üzerinde, fp32 ONNX
 modellerinin tahminlerinden hesaplanmıştır (@sec-yontem). 44000020 kartının hariç tutulduğu duyarlılık
 analizi Bölüm 5’te verilmektedir.
+
+== Eğitim süreci
+
+@fig-egitim, altı modelin epoch başına eğitim kaybını ve doğrulama doğruluğunu üç seed ortalaması
+olarak göstermektedir. Bütün modeller hızla yakınsamaktadır: ilk epoch’ta doğrulama doğruluğu
+%#S.egitim.ilk_val_min ile %#S.egitim.ilk_val_max arasındayken beşinci epoch’tan itibaren altı modelde de %98’in üzerindedir ve #S.egitim.epoch. epoch’ta %#S.egitim.son_val_min–#S.egitim.son_val_max aralığındadır. Eğitim kaybı
+#S.egitim.son_kayip_min–#S.egitim.son_kayip_max değerinde durur; bu, etiket yumuşatmalı kaybın
+ulaşabileceği alt sınıra (#S.egitim.kayip_taban) çok yakındır, yani modeller eğitim kümesini
+neredeyse tamamen öğrenmiştir. Son epoch’larda doğrulama doğruluğu artık yükselmemekte, birkaç onda bir puan
+dalgalanmaktadır. Yalnızca MobileNetV3-Large’da son beş epoch’ta yaklaşık 0,5 puanlık küçük bir düşüş
+vardır; bu model doğrulamada da diğerlerinin biraz altında kalır ve test kümesinde de en düşük
+doğruluğu verir. Diğer modellerde belirgin bir aşırı öğrenme (overfitting) belirtisi görülmez. Testte kullanılan ağırlıklar, en
+yüksek doğrulama doğruluğunu veren epoch’tan alınmıştır (@tab-egitim); bu epoch model ve seed’e göre
+#S.egitim.en_iyi_min. ile #S.egitim.en_iyi_max. arasındadır. `train.py` epoch başına yalnızca eğitim
+kaybını ve doğrulama doğruluğunu kaydetmiştir; eğitim doğruluğu ve doğrulama kaybı kaydedilmediği için
+çizilememiştir.
+
+#figure(image("/rapor/final/sekiller/egitim_egrileri.png", width: 100%), placement: auto, caption: [Eğitim eğrileri: solda epoch başına eğitim kaybı (artırmalı eğitim kümesi, etiket yumuşatmalı; kesikli çizgi kaybın alt sınırı), sağda doğrulama doğruluğu. Çizgiler 3 seed ortalaması, gölgeler ± standart sapmadır; sağdaki yakın çekimde yalnızca ortalamalar çizilmiştir.]) <fig-egitim>
 
 == Sınıflandırma başarımı
 

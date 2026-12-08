@@ -38,14 +38,14 @@ laptopta canlı gösterilecek.
 | `istatistik.py` | Metrikler, ortalama ± sapma, kesin McNemar, Holm | Her yerde | Testli |
 | `analiz.py` | 3 seed ana tablo, McNemar, hata galerisi, `--haric` duyarlılık tablosu → `analiz/` | Mac | Çalıştırıldı |
 | `kaggle/pcb_egitim.ipynb`, `kaggle/pcb_seedler.ipynb` | Kaggle not defterleri (tam eğitim / yalnızca seed 43-44) | Kaggle | Kullanıldı |
-| `tests/` | pytest testleri (48; PyTorch yoksa 1'i atlanır) | `.venv/bin/python -m pytest -q` | Hepsi geçiyor |
+| `tests/` | pytest testleri (50; PyTorch yoksa 1'i atlanır) | `.venv/bin/python -m pytest -q` | Hepsi geçiyor |
 | `requirements.txt`, `requirements-torch.txt` | Doğrulanmış paket sürümleri (hafif / PyTorch'lu) | Her yerde | |
 | `docs/KURULUM_WINDOWS.md` | Diğer PC (Windows) kurulum, demo, kesin hız ölçümü rehberi | Windows | Yazıldı; Windows'ta henüz denenmedi |
 | `demo.py` | Canlı gösterim (tek pencere 1280×720): kesim + kaynak kart (kusur kutulu) + tahmin + 6 model karşılaştırması; `t` şablon, `a` 6 model | Demo laptopu (onnxruntime + OpenCV + Pillow) | Testli, headless çalıştı (24.11.2026); pencereli deneme ve Windows denemesi bekleniyor. Yedek video yok |
 | `kart.py` | Kart görünümü: test kartları, kesimler (prepare ile birebir), sonuçlar, küçük kart / şablon / 6 model çizimi | Demo laptopu | Testli (kesimler `veri/test` ile piksel piksel aynı) |
 | `rapor/sekiller.py` | Final raporun sayıları (`rapor/final/veri/sayilar.json`, Türkçe biçim) ve şekilleri (`rapor/final/sekiller/`); Grad-CAM'i seed 42 `.pt` modelleriyle yeniden çizer, demo ekranlarını ve `demo.json`'u üretir | Mac (PyTorch + `cikti/*.pt`; yoksa `--gradcam-yok`) | Testli. Her çalıştırmada demo PNG'leri yeni sürelerle değişir; istenmiyorsa `--demo-yok` |
 | `rapor/kontrol.py` | PDF metninde ana tablo ve 44000020 hariç tablo değerlerini (18 değer) arar | Her yerde (pypdf) | Testli |
-| `rapor/final/` | Final ön rapor: Typst kaynağı (`main.typ`, `ortak.typ`, `bolumler/`, `kaynaklar.bib`), şekiller, `PCB_final_on_rapor.pdf` | `typst` (brew) | Yazıldı (08.12.2026), 26 sayfa |
+| `rapor/final/` | Final ön rapor: Typst kaynağı (`main.typ`, `ortak.typ`, `bolumler/`, `kaynaklar.bib`), şekiller, `PCB_final_on_rapor.pdf` | `typst` (brew) | Yazıldı (08.12.2026), 27 sayfa; eğitim eğrileri ve eğitim ayarları tablosu eklendi |
 
 ## Sürüm kontrolü (GitHub, gizli repo)
 
