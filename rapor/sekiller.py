@@ -112,3 +112,112 @@ def sayilar_uret(ana, haric, mc, mc_haric, bench, kosullar, recall, kume, sinifl
         "threads": bench["threads"], "runs": bench["runs"],
         "kosullar": {k: kosullar[k] for k in ("epochs", "batch", "lr", "seed")},
     }
+
+
+def ornek_sec(veri_test, siniflar, n=4, seed=0, haric=HARIC):
+    """Her siniftan n kesim; ayni girdiyle hep ayni secim (rapor sekli tekrarlanabilir)."""
+    secim = {}
+    for s in siniflar:
+        dosyalar = sorted(p for p in (Path(veri_test) / s).glob("*.png")
+                          if p.stem.rsplit("_", 1)[0] not in haric)
+        secim[s] = random.Random(f"{seed}-{s}").sample(dosyalar, n)
+    return secim
+
+
+def _plt():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    return plt
+
+
+def ciz_karisiklik(m, siniflar, yol):
+    """Kosegen gri (dogru), renk yalnizca hatalari gosterir."""
+    plt = _plt()
+    from matplotlib.patches import Rectangle
+    hata = m.astype(float)
+    np.fill_diagonal(hata, np.nan)
+    fig, ax = plt.subplots(figsize=(6.4, 5.4))
+    im = ax.imshow(hata, cmap="Reds", vmin=0)
+    for i in range(len(siniflar)):
+        ax.add_patch(Rectangle((i - 0.5, i - 0.5), 1, 1, color="#d9d9d9"))
+        for j in range(len(siniflar)):
+            ax.text(j, i, str(m[i, j]), ha="center", va="center", fontsize=9,
+                    color="black" if i == j or hata[i, j] < np.nanmax(hata) * 0.6 else "white")
+    ax.set_xticks(range(len(siniflar)), siniflar, rotation=30)
+    ax.set_yticks(range(len(siniflar)), siniflar)
+    ax.set_xlabel("Tahmin")
+    ax.set_ylabel("Gerçek")
+    fig.colorbar(im, ax=ax, label="Hata sayısı (6 modelin toplamı)")
+    fig.tight_layout()
+    fig.savefig(yol, dpi=200)
+    plt.close(fig)
+
+
+def ciz_ornekler(secim, yol):
+    from PIL import Image
+    plt = _plt()
+    siniflar = list(secim)
+    n = len(next(iter(secim.values())))
+    fig, axs = plt.subplots(len(siniflar), n, figsize=(1.6 * n, 1.6 * len(siniflar)))
+    for i, s in enumerate(siniflar):
+        for j, p in enumerate(secim[s]):
+            ax = axs[i, j]
+            ax.imshow(Image.open(p).convert("L"), cmap="gray", vmin=0, vmax=255)
+            ax.set_xticks([])
+            ax.set_yticks([])
+            if j == 0:
+                ax.set_ylabel(s, fontsize=10)
+    fig.tight_layout()
+    fig.savefig(yol, dpi=200)
+    plt.close(fig)
+
+
+def ciz_dogruluk_gecikme(ana, yol):
+    plt = _plt()
+    fig, ax = plt.subplots(figsize=(6.4, 4.2))
+    for r in ana:
+        x, y, e = float(r["ms"]), float(r["accuracy_ort"]), float(r["accuracy_std"])
+        ax.errorbar(x, y, yerr=e, fmt="o", capsize=3, color="#1f50b4")
+        ax.annotate(r["model"], (x, y), textcoords="offset points", xytext=(6, 4), fontsize=8)
+    ax.set_xlabel("CPU gecikmesi (ms, tek görüntü) — ön ölçüm: Apple M3, pilde")
+    ax.set_ylabel("Test doğruluğu (%), 3 seed ort. ± sapma")
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(yol, dpi=200)
+    plt.close(fig)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Final on rapor sekilleri ve sayilar.json")
+    ap.add_argument("--dirs", nargs="+", default=["cikti", "cikti_s43", "cikti_s44"])
+    ap.add_argument("--veri", default="veri")
+    ap.add_argument("--pcb", default="DeepPCB/PCBData")
+    ap.add_argument("--out", default="rapor/final")
+    ap.add_argument("--demo-dosya", default=DEMO_DOSYA)
+    ap.add_argument("--demo-yok", action="store_true", help="demo ekranlarini uretme")
+    a = ap.parse_args()
+
+    out = Path(a.out)
+    (out / "sekiller").mkdir(parents=True, exist_ok=True)
+    (out / "veri").mkdir(parents=True, exist_ok=True)
+    ilk = Path(a.dirs[0])
+    siniflar = (ilk / "classes.txt").read_text(encoding="utf-8").splitlines()
+    seedler = [tahminleri_oku(Path(d) / "tahminler.csv") for d in a.dirs]
+
+    ciz_karisiklik(toplam_karisiklik(seedler[0], siniflar), siniflar, out / "sekiller" / "karisiklik_toplam.png")
+    ciz_ornekler(ornek_sec(Path(a.veri) / "test", siniflar), out / "sekiller" / "ornek_kesimler.png")
+    ana = csv_oku("analiz/ana_tablo.csv")
+    ciz_dogruluk_gecikme(ana, out / "sekiller" / "dogruluk_gecikme.png")
+
+    sayilar = sayilar_uret(
+        ana, csv_oku("analiz/ana_tablo_haric.csv"),
+        csv_oku("analiz/mcnemar.csv"), csv_oku("analiz/mcnemar_haric.csv"),
+        json.loads((ilk / "benchmark.json").read_text()), json.loads((ilk / "kosullar.json").read_text()),
+        sinif_recall(seedler, siniflar), kume_sayilari(a.veri, siniflar), siniflar)
+    (out / "veri" / "sayilar.json").write_text(json.dumps(sayilar, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("Yazildi:", out / "veri" / "sayilar.json")
+
+
+if __name__ == "__main__":
+    main()

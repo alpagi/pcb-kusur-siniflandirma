@@ -1,0 +1,229 @@
+{
+ "ana": [
+  {
+   "model": "MobileNetV1",
+   "acc": "98,84 ± 0,08",
+   "precision": "98,84 ± 0,07",
+   "recall": "98,81 ± 0,07",
+   "f1": "98,82 ± 0,07",
+   "params": "3,21",
+   "boyut": "12,9",
+   "ms": "4,6",
+   "fps": "219"
+  },
+  {
+   "model": "MobileNetV2",
+   "acc": "98,68 ± 0,14",
+   "precision": "98,67 ± 0,14",
+   "recall": "98,67 ± 0,16",
+   "f1": "98,67 ± 0,15",
+   "params": "2,23",
+   "boyut": "9,1",
+   "ms": "3,1",
+   "fps": "318"
+  },
+  {
+   "model": "MobileNetV3-Large",
+   "acc": "98,54 ± 0,08",
+   "precision": "98,54 ± 0,07",
+   "recall": "98,53 ± 0,07",
+   "f1": "98,54 ± 0,07",
+   "params": "4,21",
+   "boyut": "17,1",
+   "ms": "3,6",
+   "fps": "278"
+  },
+  {
+   "model": "MobileNetV4-Conv-S",
+   "acc": "98,91 ± 0,07",
+   "precision": "98,90 ± 0,05",
+   "recall": "98,89 ± 0,06",
+   "f1": "98,89 ± 0,06",
+   "params": "2,50",
+   "boyut": "10,2",
+   "ms": "2,2",
+   "fps": "450"
+  },
+  {
+   "model": "ShuffleNetV2",
+   "acc": "99,00 ± 0,08",
+   "precision": "99,02 ± 0,07",
+   "recall": "99,00 ± 0,08",
+   "f1": "99,01 ± 0,07",
+   "params": "1,26",
+   "boyut": "5,3",
+   "ms": "1,6",
+   "fps": "615"
+  },
+  {
+   "model": "EfficientFormer-L1",
+   "acc": "99,07 ± 0,13",
+   "precision": "99,08 ± 0,13",
+   "recall": "99,09 ± 0,12",
+   "f1": "99,08 ± 0,13",
+   "params": "11,40",
+   "boyut": "46,0",
+   "ms": "11,9",
+   "fps": "84"
+  }
+ ],
+ "haric": [
+  {
+   "model": "MobileNetV1",
+   "acc": "98,94 ± 0,04",
+   "f1": "98,91 ± 0,03"
+  },
+  {
+   "model": "MobileNetV2",
+   "acc": "98,79 ± 0,15",
+   "f1": "98,77 ± 0,15"
+  },
+  {
+   "model": "MobileNetV3-Large",
+   "acc": "98,80 ± 0,08",
+   "f1": "98,81 ± 0,07"
+  },
+  {
+   "model": "MobileNetV4-Conv-S",
+   "acc": "99,11 ± 0,10",
+   "f1": "99,09 ± 0,09"
+  },
+  {
+   "model": "ShuffleNetV2",
+   "acc": "99,16 ± 0,08",
+   "f1": "99,15 ± 0,07"
+  },
+  {
+   "model": "EfficientFormer-L1",
+   "acc": "99,13 ± 0,13",
+   "f1": "99,14 ± 0,12"
+  }
+ ],
+ "recall_sinif": {
+  "MobileNetV1": {
+   "copper": "99,2",
+   "mousebite": "98,8",
+   "open": "99,4",
+   "pinhole": "100,0",
+   "short": "96,9",
+   "spur": "98,6"
+  },
+  "MobileNetV2": {
+   "copper": "99,0",
+   "mousebite": "98,0",
+   "open": "99,4",
+   "pinhole": "99,8",
+   "short": "96,9",
+   "spur": "99,0"
+  },
+  "MobileNetV3-Large": {
+   "copper": "98,9",
+   "mousebite": "98,5",
+   "open": "98,7",
+   "pinhole": "99,6",
+   "short": "97,1",
+   "spur": "98,4"
+  },
+  "MobileNetV4-Conv-S": {
+   "copper": "99,3",
+   "mousebite": "98,7",
+   "open": "99,3",
+   "pinhole": "99,5",
+   "short": "98,0",
+   "spur": "98,6"
+  },
+  "ShuffleNetV2": {
+   "copper": "99,0",
+   "mousebite": "99,0",
+   "open": "99,1",
+   "pinhole": "100,0",
+   "short": "98,2",
+   "spur": "98,6"
+  },
+  "EfficientFormer-L1": {
+   "copper": "99,6",
+   "mousebite": "98,4",
+   "open": "99,2",
+   "pinhole": "99,8",
+   "short": "99,0",
+   "spur": "98,5"
+  }
+ },
+ "siniflar": [
+  "copper",
+  "mousebite",
+  "open",
+  "pinhole",
+  "short",
+  "spur"
+ ],
+ "kume": {
+  "train": {
+   "copper": 864,
+   "mousebite": 1167,
+   "open": 1085,
+   "pinhole": 867,
+   "short": 861,
+   "spur": 970,
+   "toplam": 5814,
+   "goruntu": 850
+  },
+  "val": {
+   "copper": 146,
+   "mousebite": 212,
+   "open": 198,
+   "pinhole": 164,
+   "short": 167,
+   "spur": 172,
+   "toplam": 1059,
+   "goruntu": 150
+  },
+  "test": {
+   "copper": 464,
+   "mousebite": 586,
+   "open": 659,
+   "pinhole": 470,
+   "short": 478,
+   "spur": 483,
+   "toplam": 3140,
+   "goruntu": 500
+  }
+ },
+ "mcnemar": {
+  "s42": [],
+  "s43": [],
+  "s44": [
+   [
+    "MobileNetV2",
+    "EfficientFormer-L1",
+    "0,040"
+   ],
+   [
+    "MobileNetV3-Large",
+    "EfficientFormer-L1",
+    "0,014"
+   ]
+  ]
+ },
+ "mcnemar_haric": {
+  "s42": [],
+  "s43": [],
+  "s44": []
+ },
+ "ozet": {
+  "en_hizli": "ShuffleNetV2",
+  "en_dogru": "EfficientFormer-L1",
+  "hiz_kat": "7,3",
+  "param_kat": "9,0"
+ },
+ "cihaz": "Apple M3, 8 cekirdek, Darwin",
+ "onnxruntime": "1.32.0",
+ "threads": 4,
+ "runs": 200,
+ "kosullar": {
+  "epochs": 15,
+  "batch": 64,
+  "lr": 0.001,
+  "seed": 42
+ }
+}

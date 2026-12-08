@@ -69,3 +69,14 @@ def test_sayilar_uret_ozet_ve_bicim():
     assert s["ozet"] == {"en_hizli": "Hizli", "en_dogru": "Dogru", "hiz_kat": "7,4", "param_kat": "9,0"}
     assert s["recall_sinif"]["Hizli"]["a"] == "99,0"
     assert s["mcnemar"] == {} and s["cihaz"] == "Apple M3"
+
+
+def test_ornek_sec_sabit_ve_haric(tmp_path):
+    from rapor.sekiller import ornek_sec
+    for ad in ["11_01", "12_01", "13_01", "14_01", "15_01", "44000020_01"]:
+        (tmp_path / "a").mkdir(exist_ok=True)
+        (tmp_path / "a" / f"{ad}.png").write_bytes(b"")
+    s1 = ornek_sec(tmp_path, ["a"], n=3)
+    s2 = ornek_sec(tmp_path, ["a"], n=3)
+    assert s1 == s2 and len(s1["a"]) == 3
+    assert all("44000020" not in p.name for p in s1["a"])
