@@ -64,7 +64,8 @@ aşağıda verilmiştir (@tab-kume). Sınıflar görece dengelidir: her kümede 
 Altı mimarinin tümü ImageNet-1k üzerinde ön eğitilmiş (pretrained) ağırlıklarla başlatılmıştır
 (@tab-modeller). Beş model `timm` kütüphanesinden, ShuffleNetV2 ise `torchvision` kütüphanesinden
 alınmıştır @timm_repo; ShuffleNetV1’in hazır ön eğitimli ağırlığı bulunmadığından ShuffleNet ailesi
-V2 ile temsil edilmiştir. `timm` ağırlık etiketleri, kullanılan sürümün (1.0.31) varsayılanlarıdır.
+V2 ile temsil edilmiştir. Tablodaki `timm` ağırlık etiketleri, yerel ortamda ve Kaggle'daki deneme koşusunda kayıtlı olan
+`timm`~1.0.31 sürümünün varsayılanlarıdır; etiketler yerel ortamda bu sürümle denetlenmiştir.
 Her modelin sınıflandırma katmanı 6 çıkışlı yeni bir katmanla değiştirilmiş ve ağın tamamı ince
 ayarlanmıştır (fine-tuning); hiçbir katman dondurulmamıştır.
 
@@ -99,7 +100,7 @@ kesimin ortasında bulunduğundan bu kırpma onu kadrajdan çıkarmaz; yalnızca
 penceresi kaydırılmış kesimlerde kusurun bir kenarı kırpılabilir. Doğrulama ve test görüntülerine
 artırma uygulanmaz.
 
-Hiçbir modele özel ayar yapılmamıştır; aynı koşul şartı bunu gerektirir ve kullanılan ayarlar her
+Hiçbir modele özel ayar yapılmamıştır; eşit koşul ilkesi bunu gerektirir ve kullanılan ayarlar her
 koşuda bir dosyaya (`kosullar.json`) kaydedilmiştir. Her epoch sonunda doğrulama doğruluğu ölçülmüş ve
 en yüksek doğrulama doğruluğunu veren ağırlıklar saklanmıştır. Test kümesi bu ağırlıklarla her model
 ve seed için yalnızca bir kez ölçülmüş, test sonuçlarına bakılarak hiçbir ayar değiştirilmemiştir.
