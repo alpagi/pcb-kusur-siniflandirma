@@ -93,19 +93,35 @@ ayarlanmıştır (fine-tuning); hiçbir katman dondurulmamıştır.
   caption: [Karşılaştırılan mimariler ve başlangıç ağırlıkları (hepsi ImageNet-1k).],
 ) <tab-modeller>
 
-Bütün modeller aynı betikle (`train.py`) ve aynı ayarlarla eğitilmiştir: #S.kosullar.epochs epoch,
-batch boyutu #S.kosullar.batch, en yüksek öğrenme oranı 10#super[−3], AdamW eniyileyicisi (weight decay
-0,05), OneCycle öğrenme oranı çizelgesi ve etiket yumuşatmalı (label smoothing, 0,1) çapraz entropi
-kaybı @muller2019labelsmoothing. Girdiler ImageNet ortalaması ve standart sapmasıyla normalleştirilmiştir.
-Eğitim Kaggle'da NVIDIA T4 GPU üzerinde karma duyarlıkla (mixed precision) yapılmıştır.
+Bütün modeller aynı betikle (`train.py`) ve aynı ayarlarla eğitilmiştir (@tab-egitim). Kayıp,
+etiket yumuşatmalı (label smoothing) çapraz entropidir @muller2019labelsmoothing; eğitim Kaggle'da
+NVIDIA T4 GPU üzerinde karma duyarlıkla (mixed precision) yapılmıştır.
 
-Veri artırma (data augmentation) yalnızca eğitim kümesine uygulanmıştır: rastgele yatay ve dikey
-çevirme, 0°, 90°, 180° ya da 270° döndürme ve `RandomResizedCrop` (alan ölçeği 0,8–1,0, en-boy oranı
-0,9–1,1). Görüntüler ikili olduğu için renk artırma kullanılmamıştır. `RandomResizedCrop`, ölçekteki
-küçük değişimlerle modelin farklı büyüklükteki kusurlara dayanıklı olması için tutulmuştur. Kusur
-kesimin ortasında bulunduğundan bu kırpma onu kadrajdan çıkarmaz; yalnızca görüntü kenarına yakın,
-penceresi kaydırılmış kesimlerde kusurun bir kenarı kırpılabilir. Doğrulama ve test görüntülerine
-artırma uygulanmaz.
+#figure(
+  table(
+    .._ayar, columns: 2, align: (left, left),
+    table.hline(),
+    _baslik([Ayar], [Değer (altı modelde aynı)]),
+    table.hline(stroke: 0.5pt),
+    [Epoch / batch boyutu], [#S.kosullar.epochs / #S.kosullar.batch],
+    [Eniyileyici], [AdamW, weight decay 0,05],
+    [Öğrenme oranı], [OneCycle çizelgesi, en yüksek 10#super[−3], ısınma payı %15],
+    [Kayıp], [Çapraz entropi, etiket yumuşatma 0,1],
+    [Girdi], [224×224, ImageNet ortalaması ve standart sapmasıyla normalleştirme],
+    [Artırma (yalnızca eğitim)], [Yatay ve dikey çevirme; 0°, 90°, 180°, 270° döndürme; \ `RandomResizedCrop` (alan 0,8–1,0; en-boy oranı 0,9–1,1)],
+    [Model seçimi], [En yüksek doğrulama doğruluğunu veren epoch'un ağırlıkları],
+    [Donanım], [Kaggle, NVIDIA T4 GPU, karma duyarlık],
+    [Tekrar], [Seed 42, 43 ve 44 (küme ayrımı üçünde de aynı)],
+    table.hline(),
+  ),
+  caption: [Eğitim ayarları (`train.py`; her koşuda `kosullar.json` dosyasına kaydedilir).],
+) <tab-egitim>
+
+Görüntüler ikili olduğu için renk artırma kullanılmamıştır. `RandomResizedCrop`, ölçekteki küçük
+değişimlerle modelin farklı büyüklükteki kusurlara dayanıklı olması için tutulmuştur. Kusur kesimin
+ortasında bulunduğundan bu kırpma onu kadrajdan çıkarmaz; yalnızca görüntü kenarına yakın, penceresi
+kaydırılmış kesimlerde kusurun bir kenarı kırpılabilir. Doğrulama ve test görüntülerine artırma
+uygulanmaz.
 
 Hiçbir modele özel ayar yapılmamıştır; eşit koşul ilkesi bunu gerektirir ve kullanılan ayarlar her
 koşuda bir dosyaya (`kosullar.json`) kaydedilmiştir. Her epoch sonunda doğrulama doğruluğu ölçülmüş ve

@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from analiz import Tahminler
-from rapor.sekiller import (anlamli_ciftler, kume_sayilari, model_karisiklik, ort_std, sayilar_uret,
+from rapor.sekiller import (anlamli_ciftler, egitim_gecmisi, egitim_ozeti, kayip_tabani, kume_sayilari, model_karisiklik, ort_std, sayilar_uret,
                             sinif_recall, toplam_karisiklik, tr_sayi)
 
 SINIF = ["a", "b"]
@@ -154,3 +154,24 @@ def test_demo_sayilari_bicim():
     assert d["kesim"] == 2 and d["secili"] == "Hizli" and d["kart"] == "12100157"
     assert d["modeller"]["Hizli"] == {"dogru": 1, "toplam_ms": "3,2", "kesim_ms": "1,6"}
     assert d["modeller"]["Yavas"] == {"dogru": 2, "toplam_ms": "20,0", "kesim_ms": "10,0"}
+
+
+def test_kayip_tabani_etiket_yumusatma():
+    # 6 sinif, eps 0,1: dogru sinif 0,9167, digerleri 0,0167 -> entropi ~0,421
+    assert kayip_tabani() == pytest.approx(0.42095, abs=1e-4)
+    assert kayip_tabani(eps=0.0) == pytest.approx(0.0, abs=1e-12)
+
+
+def test_egitim_gecmisi_seed_ortalamasi_ve_en_iyi_epoch():
+    def r(kayip, val):
+        return {"M": {"history": [{"epoch": i + 1, "loss": k, "val_acc": v}
+                                  for i, (k, v) in enumerate(zip(kayip, val))]}}
+    g = egitim_gecmisi([r([2.0, 1.0, 0.5], [80, 99, 98]), r([1.0, 0.6, 0.5], [90, 97, 99])])
+    ort, std = g["M"]["kayip"]
+    assert ort.tolist() == pytest.approx([1.5, 0.8, 0.5])
+    assert std[-1] == pytest.approx(0.0)
+    assert g["M"]["en_iyi"] == [2, 3]
+    oz = egitim_ozeti(g)
+    assert oz["epoch"] == 3 and oz["son_kayip_min"] == "0,50"
+    assert (oz["en_iyi_min"], oz["en_iyi_max"]) == (2, 3)
+    assert oz["ilk_val_min"] == "85,0"

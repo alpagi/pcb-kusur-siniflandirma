@@ -289,6 +289,92 @@ def ciz_dogruluk_gecikme(ana, yol):
     plt.close(fig)
 
 
+# Kategorik renkler (dataviz varsayilan paleti, sabit sira; CVD dogrulamasi gecti). Acik zeminde
+# bazilarinin kontrasti 3:1'in altinda oldugu icin her model ayrica kendi isaretcisiyle cizilir.
+MODEL_RENK = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"]
+MODEL_ISARET = ["o", "s", "^", "D", "v", "P"]
+# 6 sinif, etiket yumusatma 0,1: hedef dagilimin entropisi, kaybin alabilecegi en kucuk deger.
+YUMUSATMA, SINIF_SAYISI = 0.1, 6
+
+
+def kayip_tabani(eps=YUMUSATMA, k=SINIF_SAYISI):
+    """Etiket yumusatmali capraz entropinin alt siniri (hedef dagilimin entropisi)."""
+    dogru, diger = 1 - eps + eps / k, eps / k
+    terim = lambda q: q * np.log(q) if q > 0 else 0.0
+    return float(-(terim(dogru) + (k - 1) * terim(diger)))
+
+
+def egitim_gecmisi(sonuclar):
+    """results.json listesinden (seed basina bir) model basina epoch ortalamasi ve sapmasi.
+
+    Doner: {model: {"kayip": (ort, std), "val": (ort, std), "en_iyi": [seed basina epoch]}}
+    """
+    gecmis = {}
+    for m in sonuclar[0]:
+        kayip = np.array([[h["loss"] for h in r[m]["history"]] for r in sonuclar], dtype=float)
+        val = np.array([[h["val_acc"] for h in r[m]["history"]] for r in sonuclar], dtype=float)
+        sapma = (lambda a: a.std(0, ddof=1)) if len(sonuclar) > 1 else (lambda a: np.zeros(a.shape[1]))
+        gecmis[m] = {"kayip": (kayip.mean(0), sapma(kayip)), "val": (val.mean(0), sapma(val)),
+                     "en_iyi": [int(np.argmax(v)) + 1 for v in val]}
+    return gecmis
+
+
+def egitim_ozeti(gecmis):
+    """Metinde gecen egitim sayilari, Turkce bicimli."""
+    son_kayip = [g["kayip"][0][-1] for g in gecmis.values()]
+    son_val = [g["val"][0][-1] for g in gecmis.values()]
+    ilk_val = [g["val"][0][0] for g in gecmis.values()]
+    en_iyi = [e for g in gecmis.values() for e in g["en_iyi"]]
+    return {"epoch": len(next(iter(gecmis.values()))["kayip"][0]),
+            "kayip_taban": tr_sayi(kayip_tabani()),
+            "son_kayip_min": tr_sayi(min(son_kayip)), "son_kayip_max": tr_sayi(max(son_kayip)),
+            "ilk_val_min": tr_sayi(min(ilk_val), 1), "ilk_val_max": tr_sayi(max(ilk_val), 1),
+            "son_val_min": tr_sayi(min(son_val)), "son_val_max": tr_sayi(max(son_val)),
+            "en_iyi_min": min(en_iyi), "en_iyi_max": max(en_iyi)}
+
+
+def ciz_egitim_egrileri(gecmis, yol):
+    """Solda egitim kaybi, sagda dogrulama dogrulugu (epoch basina, seed ortalamasi ± sapma)."""
+    plt = _plt()
+    from matplotlib.ticker import FuncFormatter, MaxNLocator
+    virgul = FuncFormatter(lambda v, _: f"{v:g}".replace(".", ","))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.2, 3.3))
+    for i, (m, g) in enumerate(gecmis.items()):
+        renk, isaret = MODEL_RENK[i % len(MODEL_RENK)], MODEL_ISARET[i % len(MODEL_ISARET)]
+        for ax, (ort, std) in ((ax1, g["kayip"]), (ax2, g["val"])):
+            x = np.arange(1, len(ort) + 1)
+            ax.fill_between(x, ort - std, ort + std, color=renk, alpha=0.15, linewidth=0)
+            ax.plot(x, ort, color=renk, linewidth=1.5, marker=isaret, markersize=3.5, label=m)
+    ax1.axhline(kayip_tabani(), color="#888888", linewidth=0.8, linestyle="--")
+    ax1.annotate(f"alt sınır {tr_sayi(kayip_tabani())}", (len(ort), kayip_tabani()),
+                 textcoords="offset points", xytext=(0, 4), ha="right", fontsize=7, color="#555555")
+    ax1.set_ylabel("Eğitim kaybı")
+    ax2.set_ylabel("Doğrulama doğruluğu (%)")
+    ax2.set_ylim(60, 100.5)
+    # sagda yakin cekim: son epoch'lar 98-100 araliginda
+    ic = ax2.inset_axes([0.42, 0.12, 0.54, 0.5])
+    for i, (m, g) in enumerate(gecmis.items()):
+        ort, std = g["val"]
+        x = np.arange(1, len(ort) + 1)
+        ic.plot(x[4:], ort[4:], color=MODEL_RENK[i], linewidth=1.2, marker=MODEL_ISARET[i], markersize=2.5)
+    ic.set_ylim(98, 100)
+    ic.tick_params(labelsize=6)
+    ic.yaxis.set_major_formatter(virgul)
+    ic.grid(alpha=0.3)
+    ic.set_title("5.–15. epoch (yakın çekim)", fontsize=6.5)
+    for ax in (ax1, ax2):
+        ax.set_xlabel("Epoch")
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+        ax.yaxis.set_major_formatter(virgul)
+        ax.grid(alpha=0.3)
+        ax.tick_params(labelsize=8)
+    h, l = ax1.get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=3, fontsize=7.5, frameon=False)
+    fig.tight_layout(rect=(0, 0.13, 1, 1))
+    fig.savefig(yol, dpi=200)
+    plt.close(fig)
+
+
 KISA = {"MobileNetV1": "V1", "MobileNetV2": "V2", "MobileNetV3-Large": "V3-L",
         "MobileNetV4-Conv-S": "V4-S", "ShuffleNetV2": "ShuffleV2", "EfficientFormer-L1": "EffF-L1"}
 
@@ -492,6 +578,8 @@ def main():
     ciz_ornekler(ornek_sec(Path(a.veri) / "test", siniflar), out / "sekiller" / "ornek_kesimler.png")
     ana = csv_oku("analiz/ana_tablo.csv")
     ciz_dogruluk_gecikme(ana, out / "sekiller" / "dogruluk_gecikme.png")
+    gecmis = egitim_gecmisi([json.loads((Path(d) / "results.json").read_text(encoding="utf-8")) for d in a.dirs])
+    ciz_egitim_egrileri(gecmis, out / "sekiller" / "egitim_egrileri.png")
 
     ciz_mcnemar(csv_oku("analiz/mcnemar.csv"), out / "sekiller" / "mcnemar.png")
     if not a.gradcam_yok:
@@ -507,6 +595,7 @@ def main():
         csv_oku("analiz/mcnemar.csv"), csv_oku("analiz/mcnemar_haric.csv"),
         json.loads((ilk / "benchmark.json").read_text()), json.loads((ilk / "kosullar.json").read_text()),
         sinif_recall(seedler, siniflar), kume_sayilari(a.veri, siniflar), siniflar)
+    sayilar["egitim"] = egitim_ozeti(gecmis)
     (out / "veri" / "sayilar.json").write_text(json.dumps(sayilar, ensure_ascii=False, indent=1), encoding="utf-8")
     if not a.demo_yok:                  # demo.json yalnizca ekranlarla birlikte yazilir
         yollar, demo_sayi = demo_ekranlari(ilk, a.pcb, a.demo_dosya, out / "sekiller")
