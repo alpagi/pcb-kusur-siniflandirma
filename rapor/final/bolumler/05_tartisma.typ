@@ -86,7 +86,7 @@ farklar seed’ler arası sapmalardan küçüktür.
 İncelediğimiz yayınlarda bu bulgu geçmemektedir; DeepPCB’nin GitHub sorun (issue) sayfası
 taranmadığı için bulguyu "bildiğimiz kadarıyla daha önce bildirilmemiş" olarak sunuyoruz.
 
-#figure(haric-tablosu(), caption: [Duyarlılık analizi: 44000020 kartı hariç (3.131 kesim). 3 seed ortalaması ± standart sapma.]) <tab-haric>
+#figure(haric-tablosu(), caption: [Duyarlılık analizi: orijinal test kümesi (#binlik(S.kume.test.toplam) kesim) ve 44000020 kartı hariç (3.131 kesim). 3 seed ortalaması ± standart sapma.]) <tab-haric>
 
 == Literatürle karşılaştırma
 

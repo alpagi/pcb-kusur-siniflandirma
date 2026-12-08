@@ -11,14 +11,15 @@ karşılaştırdık. Resmi test kümesinde altı modelin ortalama doğruluğu ya
 
 Kesin McNemar testi ve Holm düzeltmesiyle yapılan karşılaştırmada doğruluk farkları tutarlı biçimde
 anlamlı çıkmamıştır (@sec-anlamlilik). Bu nedenle bu görevde model seçimini doğruluk değil, hız ve
-boyut belirlemektedir. Ön ölçüme (Apple M3, pilde) göre #(S.ozet.en_hizli) en hızlı
+boyut belirlemektedir. Hız ölçümüne göre (#hiz-notu) #(S.ozet.en_hizli) en hızlı
 #if _en-kucuk == S.ozet.en_hizli [ve en küçük ]modeldir ve en yüksek
 ortalama doğruluğu veren #(S.ozet.en_dogru) ile ayırt edilemeyen bir doğruluğa yaklaşık
 #S.ozet.hiz_kat kat daha kısa sürede ulaşmaktadır. Bu yargı kesin hız ölçümünden sonra yeniden
 değerlendirilecektir.
 
-Sonuçlarımız DeepPCB literatüründeki sayılarla aynı bantta görünmektedir; ancak literatürün büyük
-bölümü tespit yapıp mAP bildirdiği için bu sayılar birebir karşılaştırılamaz (@tab-lit-karsilastirma).
+Sonuçlarımız, görev bakımından en yakın kesim sınıflandırması sonucu olan hakemsiz Sudeep-Samarth
+projesinin MobileNetV2 doğruluğuyla (%98,83 ‡) uyumludur @sudeepsamarth_github. Literatürün büyük bölümü ise tespit yapıp
+mAP bildirdiği için bu sayılar doğruluğumuzla birebir karşılaştırılamaz (@tab-lit-karsilastirma).
 Kalan yaklaşık %1’lik hatanın bir bölümü mimari farklarından çok veri ve etiket sorunlarından
 gelebilir: bir test görüntüsünün üzerine kutu ve sınıf adları çizilmiştir ve bazı kesimlerde etiket
 hatası olasılığı vardır. Bu görüntü hariç tutulduğunda bütün modellerin doğruluğu artar

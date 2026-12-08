@@ -14,7 +14,7 @@ yanlış tahmin). Sağ üstte seçili modelin
 medyanı (yalnızca model); "toplam FPS" ön işleme ve çizimi de içerir. Sağ altta altı modelin karşılaştırması: "Top-1 (test)" seed 42 modellerinin eğitim betiğinin
 sonunda PyTorch ile bir kez ölçülen test doğruluğudur (tek koşu, @tab-dogruluk içindeki üç seed
 ortalaması değil), "ms" aynı kesimdeki
-medyan süredir (`b` tuşu). Süreler ön ölçümdür (Apple M3, pilde).]) <fig-demo-ana>
+medyan süredir (`b` tuşu). Süreler: #hiz-notu.]) <fig-demo-ana>
 
 Test kümesindeki kesimler sabit bir karışık sırayla, her biri varsayılan olarak 2 saniye ekranda
 kalacak biçimde gelir ve seçili model her kesimi canlı olarak sınıflandırır. Tuşlar şunlardır: `1–6`
@@ -36,8 +36,8 @@ denenmemiştir.
 #figure(image("/rapor/final/sekiller/demo_sablon.png", width: 76%), caption: [`t` tuşu: kusurlu kart
 ve hatasız şablonu. Soldaki kutularda seçili modelin (#D.secili) tahmini (yeşil doğru, kırmızı
 yanlış), şablonda aynı konumlar gri. Alttaki #D.modeller.at(D.secili).toplam_ms ms, kartın #D.kesim
-kesiminde birer çalıştırmanın toplamıdır (kesim başına #D.modeller.at(D.secili).kesim_ms ms; ön
-ölçüm: Apple M3, pilde).]) <fig-demo-sablon>
+kesiminde birer çalıştırmanın toplamıdır (kesim başına #D.modeller.at(D.secili).kesim_ms ms;
+#hiz-notu).]) <fig-demo-sablon>
 
 #figure(image("/rapor/final/sekiller/demo_alti.png", width: 76%), caption: [`a` tuşu: aynı kartta
 altı modelin tahminleri (yeşil doğru, kırmızı yanlış). #{
@@ -46,4 +46,4 @@ altı modelin tahminleri (yeşil doğru, kırmızı yanlış). #{
   else [Doğru sınıflanan kusur sayısı modele göre #calc.min(..d)–#calc.max(..d) arasındadır;]
 } hepsi `copper` denen `short` etiketli kesimde yanılır. Süreler kartın #D.kesim kesiminin toplamıdır
 (ör. ShuffleNetV2 #D.modeller.at("ShuffleNetV2").toplam_ms ms, EfficientFormer-L1
-#D.modeller.at("EfficientFormer-L1").toplam_ms ms; ön ölçüm: Apple M3, pilde).]) <fig-demo-alti>
+#D.modeller.at("EfficientFormer-L1").toplam_ms ms; #hiz-notu).]) <fig-demo-alti>

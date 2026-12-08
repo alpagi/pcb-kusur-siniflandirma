@@ -137,7 +137,7 @@ olduğu hâlde ön ölçümde daha kısa sürede çalışmış, MobileNetV1 ise 
 parametreye sahip olduğu hâlde daha yavaş kalmıştır. Bu farkların olası nedenleri Bölüm 5’te
 tartışılmaktadır.
 
-#figure(verim-tablosu(), caption: [Model boyutu ve CPU çıkarım süresi (6 sınıflı model, fp32 ONNX). #onolcum Ön ölçüm: #S.cihaz.replace("cekirdek", "çekirdek").replace("Darwin", "macOS"), pilde, #S.threads iş parçacığı, tek görüntü; kesin ölçüm demo bilgisayarında yapılacak.]) <tab-verim>
+#figure(verim-tablosu(), caption: [Model boyutu ve CPU çıkarım süresi (6 sınıflı model, fp32 ONNX). #onolcum #Hiz-notu; #S.threads iş parçacığı, tek görüntü; kesin ölçüm demo bilgisayarında yapılacak.]) <tab-verim>
 
 Doğruluk ile gecikme arasındaki ilişki aşağıdaki şekilde görülmektedir (@fig-hiz). Ortalama değerlere ve ön ölçüme
 göre MobileNetV1, MobileNetV2, MobileNetV3-Large ve MobileNetV4-Conv-S modellerinin her biri
@@ -156,7 +156,7 @@ ShuffleNetV2’den hem daha yavaş hem de daha az doğrudur. ShuffleNetV2 ile Ef
   (@sec-anlamlilik).
 ]
 
-#figure(image("/rapor/final/sekiller/dogruluk_gecikme.png", width: 80%), caption: [Doğruluk–gecikme ilişkisi (3 seed ortalaması ± standart sapma; gecikme ön ölçüm: Apple M3, pilde).]) <fig-hiz>
+#figure(image("/rapor/final/sekiller/dogruluk_gecikme.png", width: 80%), caption: [Doğruluk–gecikme ilişkisi (3 seed ortalaması ± standart sapma; gecikme #hiz-notu).]) <fig-hiz>
 
 == Grad-CAM görselleştirmeleri
 

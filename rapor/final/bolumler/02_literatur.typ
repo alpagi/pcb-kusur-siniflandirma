@@ -80,10 +80,10 @@ bulamadık.
     table.hline(stroke: 0.5pt),
     [PCBVisionNet § @albalooshi2026pcbvisionnet], [DeepPCB], [bütün görüntü ya da karo (512×512)], [1.050/225/225 (resmi değil)], [Acc 98,27], [orta–düşük (farklı birim)],
     [Sudeep-Samarth ‡ @sudeepsamarth_github], [DeepPCB], [kusur kesimi (kutu + %15 pay, 224×224)], [kart düzeyinde 80/20], [MobileNetV2 Acc 98,83], [yüksek, ama hakemsiz],
-    [Huang ve Wei § @huang2019pku], [PKU-Market-PCB], [kutu kesimi (64×64)], [açıklanmamış], [ort. 97,74 (recall anlamında)], [düşük (farklı veri)],
+    [Huang ve Wei ‡ § @huang2019pku], [PKU-Market-PCB], [kutu kesimi (64×64)], [açıklanmamış], [ort. 97,74 (recall anlamında)], [düşük (farklı veri)],
     [TRIBRID ‡ @asuti2026tribrid], [PKU-Market-PCB], [kutu kesimi (224×224)], [kesim düzeyinde rastgele 70:15:15], [Acc 99,32–100], [düşük (sızıntı riski)],
     table.hline(),
-  )) + _not[‡ hakemsiz. § PCBVisionNet: bir şekil altyazısında doğruluk 98,67, tablo ve metinde 98,27. Huang ve Wei: "precision" adıyla verilen değer tanımına göre recall’dur; sınıf bazında test sayılarının toplamı (1.132) verilen toplamla (1.148) tutmaz.],
+  )) + _not[‡ hakemsiz (ön baskı ya da GitHub). § PCBVisionNet: bir şekil altyazısında doğruluk 98,67, tablo ve metinde 98,27. Huang ve Wei: "precision" adıyla verilen değer tanımına göre recall’dur; sınıf bazında test sayılarının toplamı (1.132) verilen toplamla (1.148) tutmaz.],
   caption: [PCB kusur sınıflandırması bildiren çalışmalar.],
 ) <tab-lit-sinif>
 

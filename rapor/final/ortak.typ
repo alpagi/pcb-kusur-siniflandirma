@@ -3,7 +3,14 @@
 #let S = json("/rapor/final/veri/sayilar.json")
 // Demo ekranlarinda cizilen sayilar; yalnizca demo ekranlariyla birlikte yeniden yazilir.
 #let D = json("/rapor/final/veri/demo.json")
-#let onolcum = super[\*]
+// Hiz degerlerinin isareti (tablo basliklarinda); altyazilarda ayni isaretle aciklanir.
+#let onolcum = [\*]
+// Hiz olcum kosulu: hiz degeri veren her altyazi ve cumle bunu kullanir. Kesin olcumden sonra
+// yalnizca bu satir ve rapor/sekiller.py HIZ_NOTU degistirilir (bkz. CLAUDE.md Yapilacaklar).
+#let hiz-notu = "ön ölçüm: Apple M3, pilde"
+#let Hiz-notu = { let c = hiz-notu.clusters(); upper(c.first()) + c.slice(1).join() }
+// Olcum cihazinin adi (benchmark.json'dan), Turkce yazimla.
+#let cihaz = S.cihaz.replace("cekirdek", "çekirdek").replace("Darwin", "macOS")
 
 #let binlik(n) = {
   let t = str(n)
@@ -36,13 +43,14 @@
 )
 
 #let haric-tablosu() = {
-  let orij = S.ana.map(r => (r.model, r.acc))
+  // Orijinal test dogrulugu model adiyla eslenir (sira farkina karsi).
+  let orij(m) = S.ana.find(r => r.model == m).acc
   table(
     .._ayar, columns: 3, align: (left, center, center),
     table.hline(),
     _baslik([Model], [Acc, orijinal test (%)], [Acc, 44000020 hariç (%)]),
     table.hline(stroke: 0.5pt),
-    ..S.haric.enumerate().map(((i, r)) => (r.model, orij.at(i).at(1), r.acc)).flatten(),
+    ..S.haric.map(r => (r.model, orij(r.model), r.acc)).flatten(),
     table.hline(),
   )
 }

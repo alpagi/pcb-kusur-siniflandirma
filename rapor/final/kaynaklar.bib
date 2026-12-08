@@ -1,15 +1,16 @@
 % Kaynak: reports/DeepPCB literatür karşılaştırması.md (Kaynakça no. yorumda).
 % Raporda yalnızca soyadı verilen yazarlar soyadıyla, kısaltılmış listeler "and others" ile girildi.
+% arXiv ve Research Square ön baskıları @article olarak girildi: Typst/Hayagriva @misc girdilerinde
+% yılı, arXiv numarasını ve howpublished alanını yazmıyor; "journal" alanı bu bilgiyi taşır.
+% arXiv girdilerinde adres yerine arXiv'in DOI'si (10.48550/arXiv.<numara>) verildi; IEEE stili
+% makale girdisindeki adresi "2019, [Çevrimiçi]." gibi bozuk noktalamayla yazıyor.
 
-@misc{tang2019deeppcb,
+@article{tang2019deeppcb,
   author = {Tang, Sanli and He, Fan and Huang, Xiaolin and Yang, Jie},
   title = {Online {PCB} Defect Detector On A New {PCB} Defect Dataset},
+  journal = {arXiv ön baskısı, arXiv:1902.06197},
   year = {2019},
-  eprint = {1902.06197},
-  archivePrefix = {arXiv},
-  doi = {10.48550/arXiv.1902.06197},
-  url = {https://arxiv.org/abs/1902.06197},
-  note = {Hakemsiz arXiv ön baskısı}
+  doi = {10.48550/arXiv.1902.06197}
 }
 
 % 2
@@ -101,26 +102,12 @@
 }
 
 % 11
-@misc{edula2026refdiffnet,
+@article{edula2026refdiffnet,
   author = {Edula and Badwe and Bagade},
   title = {{RefDiffNet}: Learning to Expose Subtle {PCB} Defects Before Detection},
+  journal = {arXiv ön baskısı, arXiv:2606.00852},
   year = {2026},
-  eprint = {2606.00852},
-  archivePrefix = {arXiv},
-  url = {https://arxiv.org/html/2606.00852},
-  note = {Hakemsiz arXiv ön baskısı}
-}
-
-% 12
-@article{yuan2024lwyolo,
-  author = {Yuan and Tang and Ning and Yang},
-  title = {{LW-YOLO}},
-  journal = {Symmetry},
-  volume = {16},
-  number = {4},
-  pages = {418},
-  year = {2024},
-  doi = {10.3390/sym16040418}
+  doi = {10.48550/arXiv.2606.00852}
 }
 
 % 15
@@ -145,23 +132,21 @@
 }
 
 % 17
-@misc{asuti2026tribrid,
+@article{asuti2026tribrid,
   author = {Asuti and Benni and Ramesh B T and Kannari and Chaitra and Kavitha and Mishra},
   title = {{TRIBRID}-Optimized {MobileNetV3}},
+  journal = {Research Square ön baskısı},
   year = {2026},
-  howpublished = {Research Square ön baskısı},
-  doi = {10.21203/rs.3.rs-10433184/v1},
-  note = {Hakemsiz ön baskı}
+  doi = {10.21203/rs.3.rs-10433184/v1}
 }
 
 % 18
-@misc{huang2019pku,
+@article{huang2019pku,
   author = {Huang, W. and Wei, P.},
   title = {A {PCB} Dataset for Defects Detection and Classification},
+  journal = {arXiv ön baskısı, arXiv:1901.08204},
   year = {2019},
-  eprint = {1901.08204},
-  archivePrefix = {arXiv},
-  url = {https://arxiv.org/abs/1901.08204}
+  doi = {10.48550/arXiv.1901.08204}
 }
 
 % 22
@@ -199,13 +184,12 @@
 }
 
 % 27
-@misc{howard2017mobilenets,
+@article{howard2017mobilenets,
   author = {Howard, A. G. and Zhu, M. and Chen, B. and Kalenichenko, D. and Wang, W. and Weyand, T. and Andreetto, M. and Adam, H.},
   title = {{MobileNets}: Efficient Convolutional Neural Networks for Mobile Vision Applications},
+  journal = {arXiv ön baskısı, arXiv:1704.04861},
   year = {2017},
-  eprint = {1704.04861},
-  archivePrefix = {arXiv},
-  url = {https://arxiv.org/abs/1704.04861}
+  doi = {10.48550/arXiv.1704.04861}
 }
 
 % 28
@@ -261,16 +245,6 @@
   archivePrefix = {arXiv}
 }
 
-% 33
-@misc{wightman2021resnet,
-  author = {Wightman, R. and Touvron, H. and J{\'e}gou, H.},
-  title = {{ResNet} strikes back: An improved training procedure in timm},
-  year = {2021},
-  eprint = {2110.00476},
-  archivePrefix = {arXiv},
-  url = {https://arxiv.org/abs/2110.00476}
-}
-
 % 34
 @misc{timm_repo,
   title = {timm ({pytorch-image-models}) {ImageNet} sonuç dosyası ve model kartları; torchvision {ShuffleNetV2} kaynak kodu},
@@ -310,8 +284,7 @@
   volume = {6},
   number = {2},
   pages = {65--70},
-  year = {1979},
-  url = {https://www.jstor.org/stable/4615733}
+  year = {1979}
 }
 
 % 38
@@ -348,8 +321,7 @@
 @inproceedings{bussola2021leakage,
   author = {Bussola, N. and Marcolini, A. and Maggio, V. and Jurman, G. and Furlanello, C.},
   title = {{AI} Slipping on Tiles: Data Leakage in Digital Pathology},
-  booktitle = {Pattern Recognition. ICPR International Workshops and Challenges},
-  series = {Lecture Notes in Computer Science},
+  booktitle = {Pattern Recognition. ICPR International Workshops and Challenges (Lecture Notes in Computer Science)},
   pages = {167--182},
   year = {2021},
   doi = {10.1007/978-3-030-68763-2_13}
@@ -370,9 +342,7 @@
 @inproceedings{bolya2020tide,
   author = {Bolya, D. and Foley, S. and Hays, J. and Hoffman, J.},
   title = {{TIDE}: A General Toolbox for Identifying Object Detection Errors},
-  booktitle = {Proc. European Conference on Computer Vision (ECCV)},
-  series = {Lecture Notes in Computer Science},
-  volume = {12348},
+  booktitle = {Proc. European Conference on Computer Vision (ECCV), Lecture Notes in Computer Science, c. 12348},
   year = {2020},
   doi = {10.1007/978-3-030-58580-8_33}
 }

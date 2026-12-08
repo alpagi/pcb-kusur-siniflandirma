@@ -8,7 +8,9 @@ modelinin ya da şablon farkının bulması gerekir ve sonuçlarımız bu adım�
 İkincisi yalnızca tek bir veri seti kullanılmıştır. DeepPCB görüntüleri ikili ve hizalıdır, kusurların
 büyük bölümü de elle eklenmiş yapay kusurlardır @deeppcb_repo; doğruluğun tavana yakın olması kısmen
 bundandır. Sonuçların gerçek fabrika AOI görüntülerine, örneğin DsPCBSD+ @lv2024dspcbsd gibi bir veri
-setine taşınıp taşınamayacağı sınanmamıştır. Üçüncüsü hız değerleri bir ön ölçümdür (@sec-hiz-protokol);
+setine taşınıp taşınamayacağı sınanmamıştır. Ayrıca resmi ayrım görüntü düzeyinde olduğundan aynı
+seriden gelen benzer görüntüler hem eğitimde hem testte bulunabilir (@sec-kumeler); bu, sonuçları bir
+ölçüde iyimser gösterebilir. Üçüncüsü hız değerleri bir ön ölçümdür (@sec-hiz-protokol);
 demo bilgisayarındaki kesin ölçümde mutlak değerler, belki sıralama da değişebilir. Dördüncüsü bütün
 modeller tek ve aynı eğitim ayarıyla eğitilmiştir. Bu, eşit koşul ilkesinin gerektirdiği bilinçli bir
 seçimdir; ancak bazı modeller kendilerine özel ayarlarla daha yüksek doğruluğa ulaşabilir, dolayısıyla

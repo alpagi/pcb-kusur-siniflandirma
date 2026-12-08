@@ -26,13 +26,12 @@ ve altı panelde aynı ölçektedir.]) <fig-karisiklik-modeller>
 
 = Çalıştırma komutları ve depo <ek-komutlar>
 
-Kod, `pcb-kusur-siniflandirma` adlı gizli bir GitHub deposundadır. Tam kart modunu ve literatür
-taramasını içeren son etiketli sürüm `v3-kart-literatur`’dur; önceki sürümler `v1-temel` (seed 42 ile
-ilk tam eğitim) ve `v2-bilimsel` (üç seed, McNemar, hata galerisi) etiketleriyle işaretlidir. Eğitilmiş
-modeller deponun GitHub Release sayfasındadır: `v1-temel` altında seed 42 modelleri
-(`cikti_v1_seed42.zip`), `v2-bilimsel` altında seed 43 ve 44 modelleri (`cikti_seeds_43_44.zip`).
-DeepPCB ve kesimler depoya konmaz; kesimler `prepare_deeppcb.py` ile birebir yeniden üretilir. Komutlar
-proje kökünden çalıştırılır:
+Kod, `pcb-kusur-siniflandirma` adlı gizli GitHub deposunun `ek-ozellikler` dalındadır; dal `main`’e
+birleştirilince etiketlenecektir. Önceki etiketler: `v1-temel` (seed 42 ile ilk tam eğitim),
+`v2-bilimsel` (üç seed, McNemar, hata galerisi), `v3-kart-literatur` (tam kart modu, literatür).
+Eğitilmiş modeller Release sayfasındadır: `v1-temel` altında seed 42 (`cikti_v1_seed42.zip`),
+`v2-bilimsel` altında seed 43 ve 44 (`cikti_seeds_43_44.zip`). DeepPCB ve kesimler depoya konmaz;
+kesimler `prepare_deeppcb.py` ile birebir yeniden üretilir. Komutlar proje kökünden çalıştırılır:
 
 #{
   set text(size: 8.5pt)

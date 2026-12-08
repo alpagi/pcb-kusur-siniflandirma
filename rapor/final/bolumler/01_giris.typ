@@ -28,7 +28,7 @@ ise modeller arasında değişen tek şey ağın kendisidir. Bunun bedeli, kusur
   matrisleri ve model farklarının kesin McNemar testiyle sınanması (@sec-sonuclar).
 - Parametre sayısı, model boyutu, CPU çıkarım süresi ve FPS ölçümü (@tab-verim; şimdilik ön ölçüm).
 - Doğru ve hatalı sınıflanan örnekler için Grad-CAM görselleştirmeleri (@fig-gradcam, @fig-gradcam-hata).
-- Orijinal eğitim-test ayrımının görüntü düzeyinde korunması: aynı karttan kesilen kusurlar eğitim ve
+- Orijinal eğitim-test ayrımının görüntü düzeyinde korunması: aynı görüntüden kesilen kusurlar eğitim ve
   test kümelerine karışmaz (@tab-kume).
 - DeepPCB literatürünün incelenmesi ve sonuçların, görev farkı belirtilerek literatürle
   karşılaştırılması (@sec-literatur, @tab-lit-karsilastirma).

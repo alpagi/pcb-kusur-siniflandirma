@@ -40,17 +40,23 @@ betik varsayılan ayarlarla çalıştırıldığında toplam
 
 #figure(image("/rapor/final/sekiller/ornek_kesimler.png", width: 60%), placement: auto, caption: [Her sınıftan dört test kesimi (224×224).]) <fig-ornekler>
 
-== Kümeler ve veri sızıntısının önlenmesi
+== Kümeler ve veri sızıntısının önlenmesi <sec-kumeler>
 
 Orijinal eğitim-test ayrımı korunmuştur: `test.txt` içindeki 500 görüntü test kümesini oluşturur ve
 yalnızca son ölçümde kullanılır. `trainval.txt` içindeki 1.000 görüntü, görüntü düzeyinde rastgele
-(seed~0) %85 eğitim ve %15 doğrulama (validation) kümesi olarak ayrılmıştır. Ayrım tek tek kesimler
-üzerinden değil görüntüler üzerinden yapıldığı için aynı karttan kesilen bütün kusurlar aynı kümeye
-düşer; betik, kümeler arasında ortak görüntü bulunmadığını ayrıca denetler.
+(seed~0) %85 eğitim ve %15 doğrulama (validation) kümesi olarak ayrılmıştır. Bu raporda _kart_
+sözcüğü, DeepPCB’deki tek bir 640×640 piksellik test görüntüsünü ifade eder (ör. 44000020 kartı).
+Ayrım tek tek kesimler üzerinden değil görüntüler üzerinden yapıldığı için aynı görüntüden kesilen
+bütün kusurlar aynı kümeye düşer; betik, kümeler arasında ortak görüntü bulunmadığını ayrıca denetler.
+Bu güvence görüntü düzeyindedir, çünkü resmi ayrım da görüntü düzeyindedir: görüntülerin toplandığı
+11 grup klasörünün 7’si hem `trainval.txt` hem `test.txt` içinde yer alır ve bu gruplar büyük
+olasılıkla aynı kart ya da tarama serisinden gelir; yalnızca 4 grup (500 test görüntüsünün 332’si)
+yalnızca testtedir. Dolayısıyla aynı görüntünün kesimleri kümeler arasında karışmaz, ancak aynı
+seriden gelen benzer görüntüler hem eğitimde hem testte bulunabilir.
 
-Bu önlem gereklidir, çünkü aynı karttan gelen kesimler aynı iz desenini ve aynı tarama koşullarını
+Bu önlem gereklidir, çünkü aynı görüntüden gelen kesimler aynı iz desenini ve aynı tarama koşullarını
 paylaşır, yakın kusurlarda ise kesimler üst üste de binebilir. Kesim düzeyinde rastgele bir ayrım
-yapılsaydı model, testte eğitimde gördüğü kartların parçalarıyla karşılaşacak ve skorlar olduğundan
+yapılsaydı model, testte eğitimde gördüğü görüntülerin parçalarıyla karşılaşacak ve skorlar olduğundan
 yüksek çıkacaktı. Bu tür veri sızıntısının (data leakage) sonuçları şişirdiği, görüntüyü yamalara
 bölen tıbbi görüntü çalışmalarında ve genel olarak makine öğrenmesine dayalı araştırmalarda
 belgelenmiştir @bussola2021leakage @kapoor2023leakage. Kümelerdeki görüntü ve kusur sayıları
@@ -64,8 +70,9 @@ aşağıda verilmiştir (@tab-kume). Sınıflar görece dengelidir: her kümede 
 Altı mimarinin tümü ImageNet-1k üzerinde ön eğitilmiş (pretrained) ağırlıklarla başlatılmıştır
 (@tab-modeller). Beş model `timm` kütüphanesinden, ShuffleNetV2 ise `torchvision` kütüphanesinden
 alınmıştır @timm_repo; ShuffleNetV1’in hazır ön eğitimli ağırlığı bulunmadığından ShuffleNet ailesi
-V2 ile temsil edilmiştir. Tablodaki `timm` ağırlık etiketleri, yerel ortamda ve Kaggle'daki deneme koşusunda kayıtlı olan
-`timm`~1.0.31 sürümünün varsayılanlarıdır; etiketler yerel ortamda bu sürümle denetlenmiştir.
+V2 ile temsil edilmiştir. Tablodaki `timm` ağırlık etiketleri `timm`~1.0.31 sürümünün
+varsayılanlarıdır. Bu sürüm hem Kaggle'daki deneme koşusunda hem de geliştirme bilgisayarında
+kayıtlıdır ve etiketler bu sürümle denetlenmiştir.
 Her modelin sınıflandırma katmanı 6 çıkışlı yeni bir katmanla değiştirilmiş ve ağın tamamı ince
 ayarlanmıştır (fine-tuning); hiçbir katman dondurulmamıştır.
 
@@ -139,9 +146,9 @@ tek görüntü (batch 1), 1×3×224×224 boyutunda fp32 girdi. Isınma (warm-up)
 ölçülür; bu yüzden değerler modellerin ImageNet sürümleri için yayımlanan değerlerden küçüktür. Model
 boyutu, ONNX dosyasının (fp32) diskteki boyutudur.
 
-Raporda yer alan süre ve FPS değerleri bir _ön ölçümdür_ ve tablolarda yıldız işaretiyle (#onolcum) gösterilir. Bu
-değerler bir dizüstü bilgisayarda (#S.cihaz.replace("cekirdek", "çekirdek").replace("Darwin", "macOS")), pil ile çalışırken ve
-başka uygulamalar açıkken alınmıştır. Bu koşullarda iki
+Raporda yer alan süre ve FPS değerleri bir _ön ölçümdür_; tablolarda yıldız işaretiyle (#onolcum),
+altyazılarda "#hiz-notu" notuyla gösterilir. Bu değerler bir dizüstü bilgisayarda (#cihaz), pil ile
+çalışırken ve başka uygulamalar açıkken alınmıştır. Bu koşullarda iki
 koşu arasında %4–12 fark gözlenmiştir; modellerin hız sıralaması ise değişmemiştir. Kesin
 ölçüm, canlı demonun yapılacağı bilgisayarda, güç adaptörü takılıyken ve diğer uygulamalar kapalıyken,
 üç koşunun medyanı alınarak yapılacaktır. Tablolar ölçüm dosyasından otomatik üretildiği için kesin

@@ -17,6 +17,9 @@ from analiz import hatalar, tahminleri_oku
 
 DEMO_DOSYA = "veri/test/short/12100157_01.png"  # alti model de 'copper' diyor (olasi etiket hatasi)
 HARIC = ("44000020",)
+# Hiz olcum kosulu (Sekil 4 ekseni); rapor/final/ortak.typ hiz-notu ile ayni metin olmali.
+# Kesin hiz olcumunden sonra ikisi birlikte degistirilir.
+HIZ_NOTU = "ön ölçüm: Apple M3, pilde"
 
 
 def tr_sayi(x, d=2):
@@ -274,7 +277,7 @@ def ciz_dogruluk_gecikme(ana, yol):
         x, y, e = float(r["ms"]), float(r["accuracy_ort"]), float(r["accuracy_std"])
         ax.errorbar(x, y, yerr=e, fmt="o", capsize=3, color="#1f50b4")
         ax.annotate(r["model"], (x, y), textcoords="offset points", xytext=(6, 4), fontsize=8)
-    ax.set_xlabel("CPU gecikmesi (ms, tek görüntü) — ön ölçüm: Apple M3, pilde")
+    ax.set_xlabel(f"CPU gecikmesi (ms, tek görüntü) — {HIZ_NOTU}")
     ax.set_ylabel("Test doğruluğu (%), 3 seed ort. ± sapma")
     from matplotlib.ticker import FuncFormatter
     virgul = FuncFormatter(lambda v, _: f"{v:g}".replace(".", ","))
@@ -389,7 +392,7 @@ def ciz_gradcam(satirlar, yol):
                             squeeze=False)
     for r, (img, gercek, hucreler) in enumerate(satirlar):
         axs[r, 0].imshow(img)
-        axs[r, 0].set_title(f"gerçek: {gercek}", fontsize=6)
+        axs[r, 0].set_title(f"gerçek: {gercek}", fontsize=6, pad=1.5)
         for c, (model, cam, tahmin, p) in enumerate(hucreler, start=1):
             axs[r, c].imshow(img)
             axs[r, c].imshow(cam, cmap="jet", alpha=0.45)
@@ -398,10 +401,12 @@ def ciz_gradcam(satirlar, yol):
             if r == 0:
                 baslik = f"{GRADCAM_AD.get(model, model)}\n{baslik}"
             axs[r, c].set_title(baslik, fontsize=6, color="#1a7a2e" if dogru else "#c0141c",
-                                fontweight="normal" if dogru else "bold")
+                                fontweight="normal" if dogru else "bold", pad=1.5)
     for ax in axs.ravel():
         ax.axis("off")
-    fig.tight_layout(pad=0.2, h_pad=0.6, w_pad=0.4)
+    # Basliklar kendi satirlarina yakin (pad=1.5), satir arasi genis (h_pad): baslik ustteki satira
+    # degil alttaki resme ait gorunsun.
+    fig.tight_layout(pad=0.2, h_pad=1.4, w_pad=0.4)
     fig.savefig(yol, dpi=250)
     plt.close(fig)
 
