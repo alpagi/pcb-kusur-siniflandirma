@@ -11,6 +11,9 @@
 
 #let _baslik(..h) = table.header(..h.pos().map(x => text(weight: "bold", x)))
 #let _ayar = (stroke: none, inset: (x: 5pt, y: 3.5pt))
+// Kucuk yazili tablo govdesi ve tablo alti notu (Bolum 2 ve 5 literatur tablolari).
+#let _kucuk(govde) = { set text(size: 8.5pt); set par(justify: false); govde }
+#let _not(icerik) = align(left, text(size: 8pt, icerik))
 
 #let dogruluk-tablosu() = table(
   .._ayar, columns: 5, align: (left, center, center, center, center),

@@ -6,8 +6,6 @@
 #let _hiz-sirasi = S.ana.sorted(key: r => _sayi(r.ms)).map(r => r.model)
 #let _haric-sirali = S.haric.sorted(key: r => _sayi(r.acc))
 #let _haric-n = S.mcnemar_haric.values().map(c => c.len()).sum(default: 0)
-#let _kucuk(govde) = { set text(size: 8.5pt); set par(justify: false); govde }
-#let _not(icerik) = align(left, text(size: 8pt, icerik))
 
 = Tartışma <sec-tartisma>
 
@@ -61,17 +59,14 @@ değerlendirilmelidir.
 == Hata analizi
 
 Seed 42’de #binlik(S.kume.test.toplam) test kesiminin 94’ünde en az bir model yanılmış, bunların
-9’unda altı modelin hepsi yanılmıştır; 46 kesimde ise yalnızca tek bir model hata yapmıştır. Hatalar
-kartlara eşit dağılmamaktadır: 44000 grubunun kartları test kesimlerinin yaklaşık %12’sini (369
-kesim) oluşturur, ama en az bir modelin yanıldığı kesimlerin yaklaşık %43’ü (40 kesim) bu gruptandır.
-Hataların bir kısmı modellerden çok veriden kaynaklanıyor olabilir. Altı modelin de yanıldığı
-kesimlerin bazılarında `short` etiketli kesimde yalnızca tek başına duran bir bakır parçası görülür ve
-altı model de %91–92 olasılıkla `copper` der (@fig-gradcam-hata). Bu durum olası bir etiket hatasına
-işaret eder; ancak etiketi bağımsız bir kaynakla doğrulamadığımız için yalnızca olasılık olarak
-sunuyoruz. Kusurun görüntü kenarına yakın olduğu örneklerde ise kesim neredeyse boştur, modeller
-kararsızdır (olasılıklar %26–44) ve tahminleri birbirinden farklıdır. Bütün hatalı kesimler Ek A’daki
-hata galerisinde gösterilmektedir. Bu gözlemler, DeepPCB’de kalan yaklaşık %1’lik hatanın önemli bir
-bölümünün mimari farklarından değil, veri ve etiket sorunlarından gelebileceğini düşündürmektedir.
+9’unda altı modelin hepsi yanılmıştır; bu örnekler Bölüm 4’te ve @fig-gradcam-hata içinde
+anlatılmıştır. Hatalar kartlara eşit dağılmamaktadır: 44000 grubunun kartları test kesimlerinin
+yaklaşık %12’sini (369 kesim) oluşturur, ama en az bir modelin yanıldığı kesimlerin yaklaşık %43’ü
+(40 kesim) bu gruptandır. Bu yoğunlaşma ve Bölüm 4’teki örnekler (olası bir etiket hatası, üzerine
+çizim yapılmış bir görüntü ve neredeyse boş bir kenar kesimi), DeepPCB’de kalan yaklaşık %1’lik
+hatanın bir bölümünün mimari farklarından değil, veri ve etiket sorunlarından gelebileceğini
+düşündürmektedir. Olası etiket hatasını bağımsız bir kaynakla doğrulamadığımız için yalnızca olasılık
+olarak sunuyoruz. Bütün hatalı kesimler Ek A’daki hata galerisinde gösterilmektedir.
 
 == Veri kalitesi: 44000020 görüntüsü
 
@@ -85,7 +80,7 @@ yanılmıştır; MobileNetV3-Large 9 kesimin 9’unda da hata yapmıştır. Bu k
 Ana tablolar orijinal test kümesiyle verilmiştir; bu görüntünün hariç tutulduğu duyarlılık analizi
 @tab-haric içindedir. Hariç tutulunca bütün modellerin doğruluğu artar ve en çok MobileNetV3-Large
 kazanır. Sıralamanın iki ucunda küçük yer değişiklikleri olur: en yüksek ortalama
-#(_haric-sirali.last().model), en düşük ortalama #(_haric-sirali.first().model) modeline geçer; bu
+#(_haric-sirali.last().model)’ye, en düşük ortalama #(_haric-sirali.first().model)’ye geçer; bu
 farklar seed’ler arası sapmalardan küçüktür.
 #if _haric-n == 0 [Hariç tutulunca hiçbir seed’de hiçbir model çifti anlamlı değildir.] else [Hariç tutulunca üç seed’de toplam #_haric-n anlamlı çift kalır.]
 İncelediğimiz yayınlarda bu bulgu geçmemektedir; DeepPCB’nin GitHub sorun (issue) sayfası
@@ -98,8 +93,8 @@ taranmadığı için bulguyu "bildiğimiz kadarıyla daha önce bildirilmemiş" 
 Sonuçlarımız @tab-lit-karsilastirma içinde literatürdeki en yakın sayılarla yan yana verilmiştir. Görev
 bakımından en yakın çalışma Sudeep-Samarth projesidir: onların MobileNetV2 sonucu (98,83) bizim
 MobileNetV2 sonucumuzun (#_r("MobileNetV2").acc) yaklaşık bir standart sapma üzerindedir. Bu
-projenin toplam kesim sayısı (8.046 + 1.967 = 10.013) bizim üç kümemizin toplamıyla aynıdır; yani iki
-çalışma aynı kusur kümesini farklı ayrımlarla kullanmaktadır. Farklı test kümeleri ve tek koşu göz
+projenin toplam kesim sayısı (8.046 + 1.967 = 10.013) bizim üç kümemizin toplamıyla aynıdır; bu, iki
+çalışmanın aynı kusur kümesini farklı ayrımlarla kullandığını düşündürmektedir. Farklı test kümeleri ve tek koşu göz
 önüne alınınca iki sonuç uyumludur. Ayrım bakımından ise Tang ve arkadaşları ile Kiobya ve
 arkadaşları bizimle aynı resmi test görüntülerini kullanır, ama görev ve metrik farklıdır.
 
@@ -145,7 +140,7 @@ Kurulumumuz literatüre göre bazı yönlerden daha sıkı, bir yönden daha kol
 yönler şunlardır: resmi görüntü düzeyi ayrım korunmuştur, sonuçlar üç seed’in ortalaması ± standart
 sapması olarak verilmiştir, model farkları kesin McNemar testi ve Holm düzeltmesiyle sınanmıştır, altı
 model aynı koşullarda eğitilmiştir ve hız masaüstü GPU’sunda değil CPU üzerinde ONNX Runtime ile
-ölçülmüştür. İncelediğimiz karşılaştırmaların çoğu tek koşuya dayanır ve anlamlılık testi içermez.
+ölçülmüştür (şimdilik ön ölçüm). İncelediğimiz karşılaştırmaların çoğu tek koşuya dayanır ve anlamlılık testi içermez.
 Daha kolay olduğu yön ise yerelleştirmenin yapılmamasıdır: tespit modelleri kusurun yerini de kendileri
 bulmak zorundadır. Ayrıca yalnızca tek bir veri seti kullanılmıştır. Çalışmanın katkısı daha yüksek
 bir sayı değil, bu öğelerin aynı çalışmada bir araya getirildiği daha temiz bir karşılaştırma

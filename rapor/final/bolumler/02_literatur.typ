@@ -2,8 +2,6 @@
 
 // Literatur tablolarindaki sayilar reports/DeepPCB literatür karşılaştırması.md (Tablo 1, 2, 4)
 // ile birebir aynidir; isaretler: † yalnizca ozet/arama parcasi, ‡ hakemsiz, § kendi icinde tutarsiz.
-#let _kucuk(govde) = { set text(size: 8.5pt); set par(justify: false); govde }
-#let _not(icerik) = align(left, text(size: 8pt, icerik))
 
 = Literatür <sec-literatur>
 
@@ -18,8 +16,8 @@ tutarsız sayılar vardır.
 
 DeepPCB, Tang ve arkadaşlarının hakemsiz bir arXiv ön baskısıyla tanıtılmıştır @tang2019deeppcb.
 Önerilen yöntem, test görüntüsü ile hizalanmış şablon görüntünün farkını kullanan ve grup piramit
-havuzlama (group pyramid pooling, GPP) içeren bir dedektördür. Bu yöntem %98,6 mAP, %98,2 F-score ve
-62 FPS bildirmektedir; hızın hangi donanımda ölçüldüğü yazılmamıştır. Resmi değerlendirmede bir
+havuzlama (group pyramid pooling, GPP) içeren bir dedektördür. Yazarlar bu yöntemle %98,6 mAP, %98,2 F-score ve
+62 FPS bildirmiştir; hızın hangi donanımda ölçüldüğü yazılmamıştır. Resmi değerlendirmede bir
 tespitin doğru sayılması için IoU değerinin 0,33’ten büyük olması yeterlidir; sonraki çalışmaların
 çoğu ise 0,5 eşiğini kullanır.
 
@@ -32,7 +30,7 @@ mAP\@0.5:0.95 ölçütünü öne çıkarmıştır @kiobya2024. İncelediğimiz y
 dağınıktır. Orijinal çalışma dışında resmi 1.000/500 ayrımını açıkça kullanan tek çalışma Kiobya ve
 arkadaşlarınınkidir; diğerleri rastgele 8:1:1 ya da 80/10/10 ayrımları kullanmış ya da ayrımı
 belirtmemiştir. Aynı temel modelin skoru da makaleden makaleye değişmektedir: YOLOv8’in DeepPCB’deki
-mAP\@0.5 değeri dört farklı çalışmada 92,6, 94,7, 97,1 ve 99,05 olarak verilmiştir
+mAP\@0.5 değeri dört farklı çalışmada 92,6; 94,7; 97,1 ve 99,05 olarak verilmiştir
 @song2025yolohdew @chen2025msyolo @edula2026refdiffnet @zhong2026yolosam. Uygulama ve eğitim
 ayrıntılarının etkisi mimari farklarından büyük görünmektedir. Bu gözlem, bu çalışmada altı modeli
 tek ve aynı eğitim düzeniyle eğitme kararımızın temel gerekçelerinden biridir.
@@ -67,8 +65,8 @@ sınıflandırma sonucu veren tek hakemli yayın PCBVisionNet’tir @albalooshi2
 kusurları kesmeden bütün görüntüleri ya da karoları kullanır ve birden çok kusur türü içeren bir
 görüntüye tek etiketin nasıl verildiğini açıklamaz. Protokolü bize en yakın çalışma, DeepPCB kusurlarını
 kutunun çevresine %15 pay bırakarak kesen ve ayrımı kesmeden önce kart düzeyinde yapan hakemsiz bir
-GitHub projesidir @sudeepsamarth_github. PKU-Market-PCB üzerinde daha yüksek sonuçlar bildirilmiştir;
-ancak bu veri seti renklidir, sınıfları farklıdır ("missing hole") ve TRIBRID ön baskısında kesimler
+GitHub projesidir @sudeepsamarth_github. PKU-Market-PCB üzerinde TRIBRID ön baskısı daha yüksek
+sonuçlar bildirmiştir (Huang ve Wei’nin sonucu ise daha düşüktür); ancak bu veri seti renklidir, sınıfları farklıdır ("missing hole") ve TRIBRID’de kesimler
 kesim düzeyinde rastgele bölünmüştür @asuti2026tribrid. Bu ayrımda aynı karttan kesimler hem eğitime
 hem teste düşebilir; incelediğimiz yayınlarda bu sızıntıyı açıkça tartışan hakemli bir PCB çalışması
 bulamadık.
