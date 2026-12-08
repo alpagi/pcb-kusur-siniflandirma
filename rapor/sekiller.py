@@ -23,6 +23,11 @@ def tr_sayi(x, d=2):
     return f"{float(x):.{d}f}".replace(".", ",")
 
 
+def binlik(n):
+    """2761 -> '2.761' (Turkce binlik ayiraci)."""
+    return f"{int(n):,}".replace(",", ".")
+
+
 def ort_std(ort, std, d=2):
     return f"{tr_sayi(ort, d)} ± {tr_sayi(std, d)}"
 
@@ -142,7 +147,7 @@ def ciz_karisiklik(m, siniflar, yol):
     for i in range(len(siniflar)):
         ax.add_patch(Rectangle((i - 0.5, i - 0.5), 1, 1, color="#d9d9d9"))
         for j in range(len(siniflar)):
-            ax.text(j, i, str(m[i, j]), ha="center", va="center", fontsize=9,
+            ax.text(j, i, binlik(m[i, j]), ha="center", va="center", fontsize=9,
                     color="black" if i == j or hata[i, j] < np.nanmax(hata) * 0.6 else "white")
     ax.set_xticks(range(len(siniflar)), siniflar, rotation=30)
     ax.set_yticks(range(len(siniflar)), siniflar)
@@ -189,6 +194,126 @@ def ciz_dogruluk_gecikme(ana, yol):
     ax.grid(alpha=0.3)
     fig.tight_layout()
     fig.savefig(yol, dpi=200)
+    plt.close(fig)
+
+
+KISA = {"MobileNetV1": "V1", "MobileNetV2": "V2", "MobileNetV3-Large": "V3-L",
+        "MobileNetV4-Conv-S": "V4-S", "ShuffleNetV2": "ShuffleV2", "EfficientFormer-L1": "EffF-L1"}
+
+
+def mcnemar_matrisi(satirlar, modeller, seed):
+    """Holm duzeltmeli p degerleri; alt ucgen (satir > sutun) dolu, digerleri NaN."""
+    idx = {m: i for i, m in enumerate(modeller)}
+    p = np.full((len(modeller), len(modeller)), np.nan)
+    for r in satirlar:
+        i, j = sorted((idx[r["model_a"]], idx[r["model_b"]]), reverse=True)
+        p[i, j] = float(r[f"p_holm_{seed}"])
+    return p
+
+
+def ciz_mcnemar(satirlar, yol, esik=0.05):
+    """Her seed icin bir panel: alt ucgen model x model, hucrede Holm duzeltmeli p (virgullu)."""
+    plt = _plt()
+    from matplotlib.colors import ListedColormap
+    from matplotlib.patches import Rectangle
+    modeller = list(dict.fromkeys([r["model_a"] for r in satirlar] + [r["model_b"] for r in satirlar]))
+    seedler = sorted(k.split("_")[-1] for k in satirlar[0] if k.startswith("p_holm_"))
+    n = len(modeller)
+    fig, axs = plt.subplots(1, len(seedler), figsize=(6.3, 2.75), sharey=True)
+    for ax, s in zip(np.atleast_1d(axs), seedler):
+        p = mcnemar_matrisi(satirlar, modeller, s)
+        ax.imshow(np.where(np.isnan(p), np.nan, (p < esik).astype(float)),
+                  cmap=ListedColormap(["#eef1f6", "#d6604d"]), vmin=0, vmax=1)
+        for i in range(n):
+            for j in range(n):
+                if np.isnan(p[i, j]):
+                    continue
+                anlamli = p[i, j] < esik
+                ax.text(j, i, tr_sayi(p[i, j], 3).replace("1,000", "1"), ha="center", va="center",
+                        fontsize=6.5, color="white" if anlamli else "black",
+                        fontweight="bold" if anlamli else "normal")
+                if anlamli:
+                    ax.add_patch(Rectangle((j - 0.5, i - 0.5), 1, 1, fill=False, lw=1.2, ec="#67001f"))
+        ax.set_xlim(-0.5, n - 1.5)
+        ax.set_ylim(n - 0.5, 0.5)
+        ax.set_xticks(range(n - 1), [KISA.get(m, m) for m in modeller[:-1]], rotation=45, ha="right",
+                      fontsize=7)
+        ax.set_yticks(range(1, n), [KISA.get(m, m) for m in modeller[1:]], fontsize=7)
+        ax.set_title(f"seed {s[1:]}", fontsize=8)
+        for kenar in ax.spines.values():
+            kenar.set_visible(False)
+        ax.tick_params(length=0)
+    fig.tight_layout(w_pad=0.6)
+    fig.savefig(yol, dpi=250)
+    plt.close(fig)
+
+
+def gradcam_ornekleri(veri_test, siniflar, per_class=2, seed=0):
+    """gradcam.py ile ayni secim (tek rastgele uretec, siniflar sirayla): [(dosya, gercek sinif)]."""
+    rng = random.Random(seed)
+    secim = []
+    for c in siniflar:
+        dosyalar = sorted((Path(veri_test) / c).glob("*.png"))
+        secim += [(f, c) for f in rng.sample(dosyalar, min(per_class, len(dosyalar)))]
+    return secim
+
+
+def gradcam_hesapla(cikti, ornekler):
+    """Seed 42 PyTorch modelleriyle Grad-CAM; gradcam.py'nin fonksiyonlarini kullanir.
+    Doner: [(dosya, gercek, [(model, isi haritasi, tahmin, olasilik), ...])]."""
+    import torch
+    from PIL import Image
+
+    from gradcam import grad_cam
+    from train import IMG, MODELS, build_model, test_transform
+
+    d = Path(cikti)
+    siniflar = (d / "classes.txt").read_text().splitlines()
+    adlar = [n for n in MODELS if (d / f"{n}.pt").exists()]
+    modeller = {}
+    for n in adlar:
+        m = build_model(n, len(siniflar), pretrained=False)
+        m.load_state_dict(torch.load(d / f"{n}.pt", map_location="cpu"))
+        modeller[n] = m.eval()
+    tf = test_transform()
+    sonuc = []
+    for yol, gercek in ornekler:
+        img = Image.open(yol).convert("RGB").resize((IMG, IMG))
+        x = tf(img).unsqueeze(0)
+        hucreler = []
+        for n in adlar:
+            cam, cls, p = grad_cam(modeller[n], n, x)
+            hucreler.append((n, cam, siniflar[cls], p))
+        sonuc.append((img, gercek, hucreler))
+    return sonuc
+
+
+GRADCAM_AD = {"MobileNetV3-Large": "MobileNetV3-L", "MobileNetV4-Conv-S": "MobileNetV4-S",
+              "EfficientFormer-L1": "EffFormer-L1"}
+
+
+def ciz_gradcam(satirlar, yol):
+    """Metin genisliginde (6,3 inc) Grad-CAM izgarasi: yazilar raporda gercek boyutunda (6 pt)."""
+    plt = _plt()
+    n_sutun = 1 + len(satirlar[0][2])
+    fig, axs = plt.subplots(len(satirlar), n_sutun, figsize=(6.3, 0.97 * len(satirlar) + 0.15),
+                            squeeze=False)
+    for r, (img, gercek, hucreler) in enumerate(satirlar):
+        axs[r, 0].imshow(img)
+        axs[r, 0].set_title(f"gerçek: {gercek}", fontsize=6)
+        for c, (model, cam, tahmin, p) in enumerate(hucreler, start=1):
+            axs[r, c].imshow(img)
+            axs[r, c].imshow(cam, cmap="jet", alpha=0.45)
+            dogru = tahmin == gercek
+            baslik = f"{tahmin} %{p * 100:.0f}"
+            if r == 0:
+                baslik = f"{GRADCAM_AD.get(model, model)}\n{baslik}"
+            axs[r, c].set_title(baslik, fontsize=6, color="#1a7a2e" if dogru else "#c0141c",
+                                fontweight="normal" if dogru else "bold")
+    for ax in axs.ravel():
+        ax.axis("off")
+    fig.tight_layout(pad=0.2, h_pad=0.6, w_pad=0.4)
+    fig.savefig(yol, dpi=250)
     plt.close(fig)
 
 
@@ -240,6 +365,7 @@ def main():
     ap.add_argument("--out", default="rapor/final")
     ap.add_argument("--demo-dosya", default=DEMO_DOSYA)
     ap.add_argument("--demo-yok", action="store_true", help="demo ekranlarini uretme")
+    ap.add_argument("--gradcam-yok", action="store_true", help="Grad-CAM sekillerini uretme (PyTorch gerekir)")
     a = ap.parse_args()
 
     out = Path(a.out)
@@ -253,6 +379,15 @@ def main():
     ciz_ornekler(ornek_sec(Path(a.veri) / "test", siniflar), out / "sekiller" / "ornek_kesimler.png")
     ana = csv_oku("analiz/ana_tablo.csv")
     ciz_dogruluk_gecikme(ana, out / "sekiller" / "dogruluk_gecikme.png")
+
+    ciz_mcnemar(csv_oku("analiz/mcnemar.csv"), out / "sekiller" / "mcnemar.png")
+    if not a.gradcam_yok:
+        dogru = gradcam_hesapla(ilk, gradcam_ornekleri(Path(a.veri) / "test", siniflar))
+        for k in range(0, len(dogru), 4):          # 4 satirlik parcalar: metinle ayni sayfaya sigar
+            ciz_gradcam(dogru[k:k + 4], out / "sekiller" / f"gradcam_{k // 4 + 1}.png")
+        zor = [(Path(s), Path(s).parent.name) for s in
+               Path("analiz/en_zor_8.txt").read_text(encoding="utf-8").split()]
+        ciz_gradcam(gradcam_hesapla(ilk, zor), out / "sekiller" / "gradcam_hatalar.png")
 
     sayilar = sayilar_uret(
         ana, csv_oku("analiz/ana_tablo_haric.csv"),

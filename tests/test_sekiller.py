@@ -80,3 +80,31 @@ def test_ornek_sec_sabit_ve_haric(tmp_path):
     s2 = ornek_sec(tmp_path, ["a"], n=3)
     assert s1 == s2 and len(s1["a"]) == 3
     assert all("44000020" not in p.name for p in s1["a"])
+
+
+def test_binlik():
+    from rapor.sekiller import binlik
+    assert binlik(2761) == "2.761"
+    assert binlik(18840) == "18.840"
+    assert binlik(5) == "5"
+
+
+def test_mcnemar_matrisi_alt_ucgen():
+    from rapor.sekiller import mcnemar_matrisi
+    satirlar = [{"model_a": "X", "model_b": "Y", "p_holm_s44": "0.014"},
+                {"model_a": "X", "model_b": "Z", "p_holm_s44": "1.0"},
+                {"model_a": "Y", "model_b": "Z", "p_holm_s44": "0.5"}]
+    p = mcnemar_matrisi(satirlar, ["X", "Y", "Z"], "s44")
+    assert p[1, 0] == 0.014 and p[2, 0] == 1.0 and p[2, 1] == 0.5
+    assert np.isnan(p[0, 1]) and np.isnan(p[0, 0])          # ust ucgen ve kosegen bos
+
+
+def test_gradcam_ornekleri_sabit(tmp_path):
+    from rapor.sekiller import gradcam_ornekleri
+    for s in SINIF:
+        (tmp_path / s).mkdir()
+        for i in range(5):
+            (tmp_path / s / f"1{i}_01.png").write_bytes(b"")
+    s1 = gradcam_ornekleri(tmp_path, SINIF, per_class=2)
+    assert s1 == gradcam_ornekleri(tmp_path, SINIF, per_class=2)
+    assert [c for _, c in s1] == ["a", "a", "b", "b"]
